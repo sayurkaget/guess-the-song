@@ -304,6 +304,72 @@
   }
 
   let sfxCtx = null;
+  let sfxNoiseBuf = null;
+  function getSfxNoiseBuffer(ctx) {
+    if (sfxNoiseBuf && sfxNoiseBuf._ctx === ctx) return sfxNoiseBuf;
+    const len = Math.max(1, Math.floor((ctx.sampleRate || 44100) * 0.35));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate || 44100);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    buf._ctx = ctx;
+    sfxNoiseBuf = buf;
+    return buf;
+  }
+  function schedulePopperSfx(ctx, now, scale, full) {
+    const noiseBuf = typeof ctx.createBuffer === 'function' ? getSfxNoiseBuffer(ctx) : null;
+    const pops = full
+      ? [[0.00, 1.0, 245, 56], [0.068, 0.74, 215, 50]]
+      : [[0.00, 0.72, 250, 62]];
+    for (const [d, mult, f0, f1] of pops) {
+      const t0 = now + d;
+      // Crisp air-pressure pop thump
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f0, t0);
+      osc.frequency.exponentialRampToValueAtTime(f1, t0 + 0.075);
+      og.gain.setValueAtTime(0.0001, t0);
+      og.gain.linearRampToValueAtTime(scale * 1.15 * mult, t0 + 0.004);
+      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.095);
+      osc.connect(og); og.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 0.11);
+      // Filtered papery confetti-cannon burst
+      if (noiseBuf && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.setValueAtTime(1.05, t0);
+        bp.frequency.setValueAtTime(2900, t0);
+        bp.frequency.exponentialRampToValueAtTime(1050, t0 + 0.17);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, t0);
+        ng.gain.linearRampToValueAtTime(scale * 0.95 * mult, t0 + 0.005);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.19);
+        src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+        src.start(t0); src.stop(t0 + 0.21);
+      }
+    }
+    if (full && noiseBuf && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
+      // Delicate paper flutter crackles + airy sparkle tail
+      const crackles = [[0.11, 5200, 0.24], [0.165, 6400, 0.22], [0.225, 4800, 0.19], [0.29, 6900, 0.15]];
+      for (const [d, freq, mult] of crackles) {
+        const t0 = now + d;
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.setValueAtTime(2.6, t0);
+        bp.frequency.setValueAtTime(freq, t0);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, t0);
+        ng.gain.linearRampToValueAtTime(scale * mult, t0 + 0.004);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.036);
+        src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+        src.start(t0, Math.random() * 0.18, 0.05);
+      }
+    }
+  }
   function unlockSfx() {
     const Ctx = (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) || null;
     if (!Ctx) return null;
@@ -326,6 +392,8 @@
   function playSfx(kind) {
     if (!settings.sfx || S.muted || !(S.vol > 0)) return;
     if (kind === 'win' || kind === 'fanfare' || kind === 'achievement') haptic([16, 26, 22]);
+    else if (kind === 'popper') haptic(14);
+    else if (kind === 'popper_mini') {}
     else if (kind === 'near') haptic([10, 22, 10]);
     else haptic([28, 22, 28]);
     const ctx = unlockSfx();
@@ -334,6 +402,10 @@
       try {
         const now = ctx.currentTime;
         const gainScale = Math.min(0.20, Math.max(0.03, 0.16 * S.vol));
+        if (kind === 'popper' || kind === 'popper_mini') {
+          schedulePopperSfx(ctx, now, Math.min(0.24, Math.max(0.04, 0.20 * S.vol)), kind === 'popper');
+          return;
+        }
         const notes = kind === 'achievement'
           ? [
               [523.25, 0.00, 0.20, 'triangle', 0.90],
@@ -393,6 +465,7 @@
   }
   function spawnUiSparks(anchor, palette) {
     if (!anchor || !uiAnimOn() || typeof document.createElement !== 'function') return;
+    if (typeof playSfx === 'function') playSfx('popper_mini');
     const wrap = document.createElement('div');
     wrap.className = 'mg-sparks';
     wrap.setAttribute('aria-hidden', 'true');
@@ -4730,6 +4803,7 @@
     if (!cv || typeof cv.getContext !== 'function') return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
+    if (typeof playSfx === 'function') playSfx('popper');
     // Keep the raster workload bounded on large/high-DPI screens. CSS still
     // fills the viewport; positions and velocities share the same scale.
     const dpr = Math.min(window.devicePixelRatio || 1, 2,

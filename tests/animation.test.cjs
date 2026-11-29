@@ -54,6 +54,15 @@ test('confetti fades out smoothly and stops scheduling in finite time even with 
   assert.equal(t.pending.size, 0, 'confetti must self-terminate smoothly via life fade-out');
   assert.ok(steps >= 80 && steps <= 240, `expected smooth 1.3s–4s lifecycle, finished in ${steps} frames`);
 });
+test('confetti triggers party-popper SFX on win and stays silent on lose', () => {
+  const sfxCalls = [];
+  const t = setup();
+  t.context.playSfx = (kind) => sfxCalls.push(kind);
+  t.context.animate('first', 'win');
+  assert.deepEqual(sfxCalls, ['popper']);
+  t.context.animate('first', 'lose');
+  assert.deepEqual(sfxCalls, ['popper']);
+});
 
 test('audio clock writes only when its displayed tenth changes', () => {
   const app = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');

@@ -217,8 +217,50 @@
     anchor.appendChild(b);
     setTimeout(() => { if (b.parentNode) b.parentNode.removeChild(b); }, 780);
   }
+  let mgNoiseBuf = null;
+  function playFxPopper() {
+    const ctx = getSpinAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      if ((!mgNoiseBuf || mgNoiseBuf._ctx !== ctx) && typeof ctx.createBuffer === 'function') {
+        const len = Math.max(1, Math.floor((ctx.sampleRate || 44100) * 0.25));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate || 44100);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+        buf._ctx = ctx;
+        mgNoiseBuf = buf;
+      }
+      // Crisp mini party-popper thump + papery snap
+      const osc = ctx.createOscillator(), og = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(245, now);
+      osc.frequency.exponentialRampToValueAtTime(58, now + 0.07);
+      og.gain.setValueAtTime(0.0001, now);
+      og.gain.linearRampToValueAtTime(0.14, now + 0.004);
+      og.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
+      osc.connect(og); og.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.1);
+      if (mgNoiseBuf && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
+        const src = ctx.createBufferSource();
+        src.buffer = mgNoiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.setValueAtTime(1.1, now);
+        bp.frequency.setValueAtTime(2800, now);
+        bp.frequency.exponentialRampToValueAtTime(1100, now + 0.16);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.12, now + 0.005);
+        ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.17);
+        src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+        src.start(now); src.stop(now + 0.19);
+      }
+    } catch {}
+  }
   function spawnWinSparks(anchor) {
     if (!anchor || !isAnimOn()) return;
+    playFxPopper();
     const wrap = document.createElement('div');
     wrap.className = 'mg-sparks';
     wrap.setAttribute('aria-hidden', 'true');
