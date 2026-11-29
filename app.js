@@ -4224,12 +4224,18 @@
       document.body.removeAttribute('data-diff');   // rangkuman lintas kelima kesulitan
       const sc = score(), count = stageCount();
       const artistMode = S.runChallenge ? !!S.runChallenge.artistId : !!S.custom;
-      const wonRun = sc >= (S.daily ? 1 : Math.ceil(count * 0.6));
+      const played = S.stages.filter((x) => x && x.done).length;
+      const earlyEnded = !S.daily && !S.runChallenge && !(S.custom && S.custom.kind === 'spotify') && played > 0 && played < count;
+      const wonRun = earlyEnded
+        ? (sc > 0 && sc >= Math.ceil(played * 0.6))
+        : sc >= (S.daily ? 1 : Math.ceil(count * 0.6));
       const v = $('#runVerdict');
-      v.className = 'verdict ' + (wonRun ? 'win' : 'lose');
+      v.className = 'verdict ' + (earlyEnded ? (sc === 0 ? 'lose' : (wonRun ? 'win' : '')) : (wonRun ? 'win' : 'lose'));
       const ratio = count ? sc / count : 0;
       v.textContent = S.daily
         ? (sc ? (I18N ? tr('verdictDailyWon') : 'Daily solved!') : (I18N ? tr('verdictDailyLost') : 'New song tomorrow.'))
+        : earlyEnded
+        ? (sc === 0 ? (I18N ? tr('verdictZero') : 'Zero. Try again!') : (I18N ? tr('verdictEndedEarly') : 'Ended early'))
         : sc === 0 ? (I18N ? tr('verdictZero') : 'Zero. Try again!')
         : sc === count ? (artistMode ? (I18N ? tr('verdictPerfectSongs') : 'Perfect. Every song!') : (I18N ? tr('verdictPerfectStages') : 'Perfect. Every stage.'))
         : count === STAGES
@@ -4263,6 +4269,9 @@
       if (modeTag) {
         if (modeTag.dataset) modeTag.dataset.mode = modeKind;
         const fcTag = I18N ? tr('friendChallengeTag') : 'Friend Challenge';
+        const playedLbl = earlyEnded
+          ? (I18N ? tr('playedOf', { p: played, t: count }) : (played + '/' + count + ' played'))
+          : '';
         if (S.daily) {
           modeTag.textContent = (I18N ? tr('dailySongHeading') : 'Daily Challenge') + ' · ' + S.daily.day;
         } else if (S.runChallenge) {
@@ -4270,11 +4279,13 @@
             ? (fcTag + ' · ' + (S.runChallenge.artistLabel || (I18N ? tr('tabArtistStat') : 'Artist')))
             : (fcTag + ' · ' + count + ' ' + unitStage);
         } else if (S.custom) {
-          modeTag.textContent = (I18N ? tr('customTag') : 'Custom') + ' · ' + (S.custom.label || (I18N ? tr('tabArtistStat') : 'Artist'));
+          modeTag.textContent = (I18N ? tr('customTag') : 'Custom') + ' · ' + (S.custom.label || (I18N ? tr('tabArtistStat') : 'Artist')) +
+            (playedLbl ? ' · ' + playedLbl : '');
         } else {
           const parts = [];
           if (S.genre !== 'all') parts.push(formatMulti(S.genre, GENRE_KEYS, genreLabel, 2));
           if (S.era !== 'all') parts.push(formatMulti(S.era, ERA_KEYS, eraLabel, 2));
+          if (playedLbl) parts.push(playedLbl);
           modeTag.textContent = 'Classic · ' + (parts.length ? parts.join(' · ') : (count + ' ' + unitStage));
         }
       }
@@ -4416,7 +4427,7 @@
         }
       }
       open($('#runModal'));
-      confetti('#runConfetti', wonRun ? 'win' : 'lose');
+      if (!earlyEnded) confetti('#runConfetti', wonRun ? 'win' : 'lose');
     },
 
     // Begitu tebakan benar, langsung putar lagunya. Dipanggil dari dalam
@@ -4969,9 +4980,10 @@
 
   function dismissModal() {
     const completedDaily = S.daily && S.runDone && !$('#runModal').hidden;
+    const completedRun = S.runDone && $('#runModal') && !$('#runModal').hidden && $('#game') && !$('#game').hidden;
     const finishedDuel = $('#duelModal') && !$('#duelModal').hidden && $('#duel') && !$('#duel').hidden && duelEnded();
     closeAll();
-    if (completedDaily || finishedDuel) UI.lobby();
+    if (completedDaily || completedRun || finishedDuel) UI.lobby();
   }
 
   document.addEventListener('click', (e) => {
@@ -5021,6 +5033,22 @@
   $('#resultRetry').onclick = () => load(S.song || S.retrySong);
   $('#acceptChallenge').onclick = acceptChallenge;
   $('#leaveChallenge').onclick = () => { history.replaceState(null, '', location.pathname + location.search); UI.lobby(); };
+  let leaveModalHandlers = null;
+  function openLeaveModal({ title, summary, canFinish, onFinish, onExit }) {
+    const modal = $('#leaveRunModal');
+    if (!modal) {
+      if (typeof onExit === 'function') onExit();
+      return;
+    }
+    leaveModalHandlers = { onFinish, onExit };
+    const titleEl = $('#leaveRunTitle');
+    if (titleEl && title) titleEl.textContent = title;
+    const sumEl = $('#leaveRunSummary');
+    if (sumEl) sumEl.textContent = summary || '';
+    if ($('#leaveFinishEarly')) $('#leaveFinishEarly').hidden = !canFinish;
+    closeAll();
+    open(modal);
+  }
   $('#back').onclick = () => {
     if (dailyHubSongCb && window.TuneUpDailyUI) {
       dailyHubSongCb = null;
@@ -5028,37 +5056,84 @@
       window.TuneUpDailyUI.showDailyHub({ keepDay: true });
       return;
     }
-    const isLongSpotify = !!(S.custom && S.custom.kind === 'spotify' && !S.runDone && stageCount() > STAGES);
-    const hasProgress = S.stage > 0 || S.done || S.guesses.length > 0;
-    if (isLongSpotify && hasProgress && $('#leaveRunModal')) {
-      const played = S.stages.filter((x) => x && x.done).length;
-      const sum = $('#leaveRunSummary');
-      if (sum) {
-        sum.textContent = played
-          ? (played + ' of ' + stageCount() + ' songs played · Score ' + score() + '/' + played)
-          : ('Song ' + (S.stage + 1) + ' of ' + stageCount() + ' in progress');
-      }
-      if ($('#leaveFinishEarly')) $('#leaveFinishEarly').hidden = played < 1;
-      closeAll();
-      open($('#leaveRunModal'));
+    const canConfirmLeave = !S.daily && !S.challenge && !S.runChallenge && !S.runDone;
+    const played = S.stages.filter((x) => x && x.done).length;
+    const hasProgress = S.stage > 0 || S.done || S.guesses.length > 0 || played > 0;
+    if (canConfirmLeave && hasProgress && $('#leaveRunModal')) {
+      const total = stageCount();
+      const isSpotify = Boolean(S.custom && S.custom.kind === 'spotify');
+      const isArtist = Boolean(S.custom && !isSpotify);
+      const isCustom = Boolean(S.custom);
+      const title = isSpotify
+        ? (I18N ? tr('leaveTitle') : 'Leave this playlist?')
+        : isArtist
+        ? (I18N ? tr('leaveArtistTitle') : 'Leave this artist?')
+        : (I18N ? tr('leaveClassicTitle') : 'Leave this run?');
+      const summary = played
+        ? (isCustom
+            ? (I18N ? tr('leaveSongsPlayed', { p: played, t: total, s: score() }) : (played + ' of ' + total + ' songs played · Score ' + score() + '/' + played))
+            : (I18N ? tr('leaveStagesPlayed', { p: played, t: total, s: score() }) : (played + ' of ' + total + ' stages played · Score ' + score() + '/' + played)))
+        : (isCustom
+            ? (I18N ? tr('leaveSongProgress', { s: S.stage + 1, t: total }) : ('Song ' + (S.stage + 1) + ' of ' + total + ' in progress'))
+            : (I18N ? tr('leaveStageProgress', { s: S.stage + 1, t: total }) : ('Stage ' + (S.stage + 1) + ' of ' + total + ' in progress')));
+      openLeaveModal({
+        title,
+        summary,
+        canFinish: played >= 1,
+        onFinish: () => {
+          const doneStages = S.stages.filter((x) => x && x.done);
+          if (!doneStages.length) { closeAll(); UI.lobby(); return; }
+          stopAudio();
+          if (S.custom && S.custom.kind === 'spotify') {
+            S.stages = doneStages;
+            S.custom.rounds = doneStages.length;
+            S.stage = doneStages.length - 1;
+          } else {
+            // Keep fixed 5 slots so unplayed stages display cleanly as "Not played" without spoiling them.
+            S.stages = S.stages.map((x) => (x && x.done ? x : null));
+          }
+          S.song = null;
+          S.meta = null;
+          S.guesses = [];
+          S.done = false;
+          S.won = false;
+          S.runDone = true;
+          saveRun();
+          if (!S.custom) {
+            // Anti-exploit: ending Classic early resets active Classic song streak (best preserved)
+            // and skips recordStats() so partial runs do not pollute All Classic stats.
+            const prev = songStreak('classic');
+            if (prev.current > 0) LS.set(SONG_STREAK_KEY, { current: 0, best: prev.best });
+            UI.streak();
+          }
+          closeAll();
+          UI.runResult();
+        },
+        onExit: () => {
+          closeAll();
+          UI.lobby();
+        }
+      });
       return;
     }
     closeAll();
     UI.lobby();
   };
-  if ($('#leaveKeepPlaying')) $('#leaveKeepPlaying').onclick = () => closeAll();
-  if ($('#leaveConfirmExit')) $('#leaveConfirmExit').onclick = () => { closeAll(); UI.lobby(); };
+  if ($('#leaveKeepPlaying')) $('#leaveKeepPlaying').onclick = () => { leaveModalHandlers = null; closeAll(); };
+  if ($('#leaveConfirmExit')) {
+    $('#leaveConfirmExit').onclick = () => {
+      const h = leaveModalHandlers;
+      leaveModalHandlers = null;
+      if (h && typeof h.onExit === 'function') h.onExit();
+      else { closeAll(); UI.lobby(); }
+    };
+  }
   if ($('#leaveFinishEarly')) {
     $('#leaveFinishEarly').onclick = () => {
-      const doneStages = S.stages.filter((x) => x && x.done);
-      if (!doneStages.length || !S.custom) { closeAll(); UI.lobby(); return; }
-      stopAudio();
-      S.stages = doneStages;
-      S.custom.rounds = doneStages.length;
-      S.stage = doneStages.length - 1;
-      S.runDone = true;
-      closeAll();
-      UI.runResult();
+      const h = leaveModalHandlers;
+      leaveModalHandlers = null;
+      if (h && typeof h.onFinish === 'function') h.onFinish();
+      else { closeAll(); UI.lobby(); }
     };
   }
   $('#next').onclick = nextStage;
@@ -6038,7 +6113,8 @@
       }
     }
 
-    function openDuelSummary() {
+    function openDuelSummary(opts = {}) {
+      const endedEarly = Boolean(opts && opts.endedEarly);
       ds.over = true;
       ds.pendingNext = null;
       if (!ds.hubSlot && !ds.challenge && (ds.kind === 'streams' || ds.kind === 'year')) {
@@ -6076,7 +6152,11 @@
       $('#duelFinalBest').textContent = I18N ? tr('duelFinalBest', { n: ds.best }) : ('best ' + ds.best);
       const bm = last ? Duel.formatMetric(last.b, ds.kind).main : '';
       const am = last ? Duel.formatMetric(last.a, ds.kind).main : '';
-      const metricNote = last
+      const metricNote = endedEarly
+        ? (ds.score === 1
+            ? (I18N ? tr('duelEndedEarlyNoteOne') : 'Ended cleanly after 1 round.')
+            : (I18N ? tr('duelEndedEarlyNote', { n: ds.score }) : ('Ended cleanly after ' + ds.score + ' rounds.')))
+        : last
         ? (isStreams
             ? (I18N
                 ? tr(last.b.streams >= last.a.streams ? 'duelSummaryMore' : 'duelSummaryFewer', { b: last.b.title, bm, a: last.a.title, am })
@@ -6511,6 +6591,24 @@
         closeAll();
         stopDuel();
         window.TuneUpDailyUI.showDailyHub({ keepDay: true });
+        return;
+      }
+      if (!ds.challenge && !ds.over && !ds.busy && ds.history.length >= 1 && $('#leaveRunModal')) {
+        openLeaveModal({
+          title: I18N ? tr('leaveDuelTitle') : 'Leave this duel?',
+          summary: I18N ? tr('leaveDuelSummary', { score: ds.score, best: ds.best }) : ('Score ' + ds.score + ' · Best ' + ds.best),
+          canFinish: true,
+          onFinish: () => {
+            stopDuelAudio();
+            closeAll();
+            openDuelSummary({ endedEarly: true });
+          },
+          onExit: () => {
+            if (!ds.busy) saveDuelFreeRun();
+            closeAll();
+            UI.lobby();
+          }
+        });
         return;
       }
       if (!ds.busy) saveDuelFreeRun();

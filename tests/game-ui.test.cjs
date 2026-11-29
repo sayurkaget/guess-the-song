@@ -80,6 +80,8 @@ function setupGame(options = {}) {
     console, Map, Set, Array, Math, Date, AbortSignal,
     setTimeout: () => 0,
     clearTimeout: () => {},
+    setInterval: () => 0,
+    clearInterval: () => {},
     cancelAnimationFrame: () => {},
     requestAnimationFrame: () => 0,
     matchMedia: () => ({ matches: true }),
@@ -890,4 +892,222 @@ test('Wave 143 Classic Option 1 + Option 2: sharper hits curve, 65/35 Impossible
   }
   assert.ok(proUnstr >= 115 && proUnstr <= 215, `hot-streak Stage 5 should draw ~55% T5 deep cuts (expected 115..215/300), got ${proUnstr}`);
   assert.ok(proUnstr > lowUnstr + 40, `pro Stage 5 T5 share (${proUnstr}/300) should clearly exceed struggling share (${lowUnstr}/300)`);
+});
+
+test('Wave 149 leave & finish early modal works across Classic (Option A + streak reset), By Artist, all Playlists, and Music Duel', () => {
+  const storage = new Map();
+  const nodes = new Map();
+  const nodeFor = (sel) => {
+    if (!nodes.has(sel)) {
+      const n = makeNode(sel);
+      if (sel.startsWith('#')) n.id = sel.slice(1);
+      if (sel.endsWith('Modal')) n.hidden = true;
+      nodes.set(sel, n);
+    }
+    return nodes.get(sel);
+  };
+  const songs = [
+    ['R U Mine?', 'Arctic Monkeys', 2, 'gl', 'rock', 2012, 'https://img/rumine', 1001],
+    ['Do I Wanna Know?', 'Arctic Monkeys', 1, 'gl', 'rock', 2013, 'https://img/do', 1002],
+    ['505', 'Arctic Monkeys', 1, 'gl', 'rock', 2007, 'https://img/505', 1003],
+    ['Mr. Brightside', 'The Killers', 2, 'gl', 'rock', 2003, 'https://img/bright', 1004],
+    ['Yellow', 'Coldplay', 1, 'gl', 'rock', 2000, 'https://img/yellow', 1005]
+  ];
+  const ctx = vm.createContext({
+    window: { SONGS: songs, addEventListener: () => {} },
+    console, Map, Set, Array, Math, Date, AbortSignal, URL, URLSearchParams,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    setInterval: () => 0,
+    clearInterval: () => {},
+    cancelAnimationFrame: () => {},
+    requestAnimationFrame: () => 0,
+    matchMedia: () => ({ matches: true }),
+    history: { replaceState: () => {}, pushState: () => {} },
+    location: { origin: 'https://tuneup.my.id', pathname: '/', search: '', hash: '' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    Audio: class extends EventTarget { pause() {} load() {} },
+    localStorage: {
+      get length() { return storage.size; },
+      key: (i) => Array.from(storage.keys())[i] || null,
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+      removeItem: (k) => storage.delete(k)
+    },
+    document: {
+      title: 'TuneUp',
+      documentElement: { lang: 'en', style: {} },
+      createElement: (tag) => makeNode(tag),
+      querySelector: (s) => nodeFor(s),
+      querySelectorAll: (s) => (s === '.modal' ? ['#leaveRunModal', '#runModal', '#resultModal', '#duelModal'].map(nodeFor) : []),
+      addEventListener: () => {},
+      body: { dataset: {}, classList: makeNode('body').classList, removeAttribute: () => {} }
+    },
+    fetch: async () => ({ ok: false, status: 500, text: async () => '{}' })
+  });
+  ctx.window.document = ctx.document;
+  ctx.window.location = ctx.location;
+  ctx.window.localStorage = ctx.localStorage;
+
+  vm.runInContext(fs.readFileSync(path.join(root, 'i18n.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'recordings.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'daily-pool-v1.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'daily.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'challenge.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'duel.js'), 'utf8'), ctx);
+
+  // Expose internal state right before closing IIFE (and Music Duel state)
+  const fullApp = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const lastIife = fullApp.lastIndexOf('})();');
+  const wiredApp = fullApp
+    .slice(0, lastIife)
+    .replace(
+      "const ds = { kind: 'streams',",
+      "const ds = globalThis.__w149Ds = { kind: 'streams',"
+    ) + '\nglobalThis.__w149={S,ALL,UI,allClassicStats,songStreak,openLeaveModal,dismissModal};})();';
+  vm.runInContext(wiredApp, ctx);
+  const w = ctx.__w149;
+  const ds = ctx.__w149Ds;
+
+  // 1. Fresh Classic Stage 1 with 0 guesses -> Back goes straight to lobby without modal
+  w.S.custom = null; w.S.daily = null; w.S.challenge = null; w.S.runChallenge = null;
+  w.S.stage = 0; w.S.stages = []; w.S.guesses = []; w.S.done = false; w.S.runDone = false;
+  nodeFor('#game').hidden = false;
+  nodeFor('#lobby').hidden = true;
+  nodeFor('#back').click();
+  assert.equal(nodeFor('#leaveRunModal').hidden, true);
+  assert.equal(nodeFor('#lobby').hidden, false);
+
+  // 2. Classic Stage 1 with 1 guess (0 finished stages) -> modal opens, Finish & see result hidden
+  w.S.stage = 0; w.S.stages = []; w.S.guesses = [{ t: 'skip' }]; w.S.done = false; w.S.runDone = false;
+  nodeFor('#game').hidden = false;
+  nodeFor('#back').click();
+  assert.equal(nodeFor('#leaveRunModal').hidden, false);
+  assert.equal(nodeFor('#leaveRunTitle').textContent, 'Leave this run?');
+  assert.equal(nodeFor('#leaveRunSummary').textContent, 'Stage 1 of 5 in progress');
+  assert.equal(nodeFor('#leaveFinishEarly').hidden, true);
+  nodeFor('#leaveKeepPlaying').click();
+  assert.equal(nodeFor('#leaveRunModal').hidden, true);
+
+  // 3. Classic mid-run (2/5 stages won, Stage 3 in progress, active streak 4 / best 6):
+  //    a) Leave to menu preserves progress AND preserves active Classic song streak
+  storage.set('tl:song:streak', JSON.stringify({ current: 4, best: 6 }));
+  w.S.stages = [
+    { slug: w.ALL[0].slug, trackId: 1001, title: w.ALL[0].title, artist: w.ALL[0].artist, guesses: [{ t: 'right' }], done: true, won: true },
+    { slug: w.ALL[1].slug, trackId: 1002, title: w.ALL[1].title, artist: w.ALL[1].artist, guesses: [{ t: 'skip' }, { t: 'right' }], done: true, won: true }
+  ];
+  w.S.stage = 2;
+  w.S.song = w.ALL[2]; // Stage 3 mystery song ('505') — must NEVER leak into run summary
+  w.S.guesses = [];
+  w.S.done = false;
+  w.S.runDone = false;
+  nodeFor('#game').hidden = false;
+  nodeFor('#back').click();
+  assert.equal(nodeFor('#leaveRunModal').hidden, false);
+  assert.equal(nodeFor('#leaveRunTitle').textContent, 'Leave this run?');
+  assert.equal(nodeFor('#leaveRunSummary').textContent, '2 of 5 stages played · Score 2/2');
+  assert.equal(nodeFor('#leaveFinishEarly').hidden, false);
+
+  nodeFor('#leaveConfirmExit').click();
+  assert.equal(w.S.runDone, false);
+  assert.deepEqual({ ...w.songStreak('classic') }, { current: 4, best: 6 });
+  assert.equal(w.allClassicStats().runs, 0);
+
+  //    b) Finish & see result: Option A (unplayed = Not played, no spoiler, no stats pollution) + resets active Classic song streak while preserving best
+  nodeFor('#game').hidden = false;
+  nodeFor('#back').click();
+  nodeFor('#leaveFinishEarly').click();
+  assert.equal(w.S.runDone, true);
+  assert.equal(nodeFor('#runModal').hidden, false);
+  assert.equal(String(nodeFor('#runScore').textContent), '2');
+  assert.equal(nodeFor('#runScoreLabel').textContent, '/5 stages');
+  assert.equal(nodeFor('#runVerdict').textContent, 'Ended early');
+  assert.match(nodeFor('#runModeTag').textContent, /2\/5 played/);
+  const listHtml = nodeFor('#runList').innerHTML;
+  assert.equal((listHtml.match(/Not played/g) || []).length, 3, 'unplayed stages 3-5 must show as Not played');
+  assert.doesNotMatch(listHtml, /\b505\b/, 'unfinished Stage 3 mystery song must not leak into summary');
+  assert.equal(w.allClassicStats().runs, 0, 'early-finished Classic run must not pollute All Classic stats');
+  assert.deepEqual({ ...w.songStreak('classic') }, { current: 0, best: 6 }, 'active Classic song streak must reset to 0 while preserving best');
+
+  //    c) Closing #runModal after early finish returns cleanly to lobby
+  w.dismissModal();
+  assert.equal(nodeFor('#runModal').hidden, true);
+  assert.equal(nodeFor('#lobby').hidden, false);
+
+  // 4. By Artist (5 songs) shows "Leave this artist?" and Finish & see result renders remaining as Not played
+  w.S.custom = { id: 'a1', label: 'Arctic Monkeys', songs: w.ALL.slice(0, 5) };
+  w.S.stages = [
+    { slug: w.ALL[0].slug, trackId: 1001, title: w.ALL[0].title, artist: w.ALL[0].artist, guesses: [{ t: 'right' }], done: true, won: true }
+  ];
+  w.S.stage = 1; w.S.song = w.ALL[1]; w.S.guesses = []; w.S.done = false; w.S.runDone = false;
+  nodeFor('#game').hidden = false;
+  nodeFor('#back').click();
+  assert.equal(nodeFor('#leaveRunModal').hidden, false);
+  assert.equal(nodeFor('#leaveRunTitle').textContent, 'Leave this artist?');
+  assert.equal(nodeFor('#leaveRunSummary').textContent, '1 of 5 songs played · Score 1/1');
+  nodeFor('#leaveFinishEarly').click();
+  assert.equal(w.S.runDone, true);
+  assert.equal(nodeFor('#runModal').hidden, false);
+  assert.equal((nodeFor('#runList').innerHTML.match(/Not played/g) || []).length, 4);
+
+  // 5. 5-song Playlist ALSO triggers leave modal (not just >5) and trims cleanly to played songs
+  w.S.custom = { kind: 'spotify', id: 'sp1', label: 'Mini Mix', songs: w.ALL.slice(0, 5), rounds: 5, fullRounds: 5 };
+  w.S.stages = [
+    { slug: w.ALL[0].slug, trackId: 1001, title: w.ALL[0].title, artist: w.ALL[0].artist, guesses: [{ t: 'right' }], done: true, won: true },
+    { slug: w.ALL[1].slug, trackId: 1002, title: w.ALL[1].title, artist: w.ALL[1].artist, guesses: [{ t: 'skip' }], done: true, won: false }
+  ];
+  w.S.stage = 2; w.S.song = w.ALL[2]; w.S.guesses = []; w.S.done = false; w.S.runDone = false;
+  nodeFor('#game').hidden = false;
+  nodeFor('#back').click();
+  assert.equal(nodeFor('#leaveRunModal').hidden, false);
+  assert.equal(nodeFor('#leaveRunTitle').textContent, 'Leave this playlist?');
+  assert.equal(nodeFor('#leaveRunSummary').textContent, '2 of 5 songs played · Score 1/2');
+  nodeFor('#leaveFinishEarly').click();
+  assert.equal(w.S.custom.rounds, 2);
+  assert.equal(w.S.custom.fullRounds, 5);
+  assert.equal(nodeFor('#runScoreLabel').textContent, '/2 songs');
+
+  // 6. Music Duel free endless live flow + EN/ES i18n coverage
+  const duelSongA = { slug: 'a', title: 'Song A', artist: 'Artist A', year: 2012, streams: 900000000, art: 'https://img/a', trackId: 2001 };
+  const duelSongB = { slug: 'b', title: 'Song B', artist: 'Artist B', year: 2018, streams: 1200000000, art: 'https://img/b', trackId: 2002 };
+  const duelSongC = { slug: 'c', title: 'Song C', artist: 'Artist C', year: 2020, streams: 600000000, art: 'https://img/c', trackId: 2003 };
+  ds.kind = 'year'; ds.hubSlot = null; ds.challenge = null; ds.over = false; ds.busy = false;
+  ds.a = duelSongB; ds.b = duelSongC; ds.score = 2; ds.best = 5; ds.newBest = false;
+  ds.history = [
+    { a: duelSongA, b: duelSongB, won: true },
+    { a: duelSongB, b: duelSongC, won: true }
+  ];
+  nodeFor('#duel').hidden = false;
+  nodeFor('#duelModal').hidden = true;
+  nodeFor('#duelBack').click();
+  assert.equal(nodeFor('#leaveRunModal').hidden, false);
+  assert.equal(nodeFor('#leaveRunTitle').textContent, 'Leave this duel?');
+  assert.equal(nodeFor('#leaveRunSummary').textContent, 'Score 2 · Best 5');
+  assert.equal(nodeFor('#leaveFinishEarly').hidden, false);
+  // Leave to menu does NOT end the duel run
+  nodeFor('#leaveConfirmExit').click();
+  assert.equal(ds.over, false);
+  assert.equal(nodeFor('#lobby').hidden, false);
+  // Re-open & click Finish & see result -> opens #duelModal cleanly with ended-early summary note
+  nodeFor('#duel').hidden = false;
+  nodeFor('#duelBack').click();
+  nodeFor('#leaveFinishEarly').click();
+  assert.equal(ds.over, true);
+  assert.equal(nodeFor('#duelModal').hidden, false);
+  assert.equal(String(nodeFor('#duelFinalScore').textContent), '2');
+  assert.equal(nodeFor('#duelSummaryNote').textContent, 'Ended cleanly after 2 rounds.');
+
+  const i18n = ctx.window.TuneUpI18n;
+  for (const key of [
+    'leaveClassicTitle', 'leaveArtistTitle', 'leaveDuelTitle',
+    'leaveStagesPlayed', 'leaveStageProgress', 'leaveSongsPlayed', 'leaveSongProgress',
+    'leaveDuelSummary', 'verdictEndedEarly', 'playedOf', 'duelEndedEarlyNoteOne', 'duelEndedEarlyNote'
+  ]) {
+    i18n.set('en');
+    const enVal = i18n.t(key);
+    i18n.set('es');
+    const esVal = i18n.t(key);
+    assert.ok(enVal && enVal !== key, `missing EN i18n key: ${key}`);
+    assert.ok(esVal && esVal !== key, `missing ES i18n key: ${key}`);
+  }
 });
