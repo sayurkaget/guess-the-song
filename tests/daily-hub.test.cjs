@@ -288,7 +288,8 @@ test('Wave 99 files are wired in index.html, sw.js, and tools/build-cloudflare.c
   const mg = fs.readFileSync(path.join(ROOT, 'mini-games.js'), 'utf8');
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
   const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
-  assert.match(html, /id="dailyHub"[\s\S]*id="dhSpinPanel"[\s\S]*class="dh-reel-payline"[\s\S]*id="dhScorePanel"/);
+  assert.match(html, /id="dailyHub"[\s\S]*id="dhSpinPanel"[\s\S]*id="dhWheelStage"[\s\S]*id="dhWheelDisc"[\s\S]*id="dhWheelHub"[\s\S]*id="dhScorePanel"/);
+  assert.match(html, /id="dailyNewPill"[\s\S]*id="runDailyNudge"[\s\S]*id="duelDailyNudge"/);
   assert.match(html, /id="dhShareBtn"[^>]*><svg class="btn-ico"[\s\S]*<span class="lbl">Share result<\/span>/);
   assert.match(html, /id="dhMenuBtn"[^>]*><svg class="btn-ico"[\s\S]*<span class="lbl">Back to menu<\/span>/);
   assert.match(html, /id="miniGame"[\s\S]*id="mgArena"[\s\S]*id="dhStepModal"/);
@@ -411,8 +412,11 @@ test('Wave 99 files are wired in index.html, sw.js, and tools/build-cloudflare.c
   assert.match(html, /id="dhArchiveBtn"/);
   assert.doesNotMatch(build, /Heardle Alternative|Spotle Alternative|Spotle-style/i);
   assert.doesNotMatch(app, /Heardle Alternative|Spotle Alternative/i);
-  assert.match(mg, /REEL_BASE_LOOPS = \[4, 6, 8\]/);
-  assert.match(mg, /const durs = \[2050, 3250, 4850\]/);
+  assert.match(mg, /WHEEL_EXTRA_LOOPS = \[3, 2, 3\]/);
+  assert.match(mg, /WHEEL_SPIN_DURS = \[2150, 1850, 2550\]/);
+  assert.match(mg, /function startWheelHum\(/);
+  assert.match(mg, /function playWheelStart\(/);
+  assert.match(mg, /function isTodayDone\(/);
   assert.match(mg, /function openDailyArchive\(/);
   assert.match(mg, /function renderMiniSwitcher\(/);
   assert.match(build, /3 Juegos Musicales de Hoy/);

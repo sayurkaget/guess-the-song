@@ -80,9 +80,10 @@
       <div class="daily-hub-copy">
         <div class="daily-title-row">
           <div class="title-with-ico">
-            <svg class="title-ico is-green" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7"/></svg>
+            <svg class="title-ico is-green" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.8v6.2M12 15v6.2M2.8 12h6.2M15 12h6.2M5.5 5.5l4.4 4.4M14.1 14.1l4.4 4.4M18.5 5.5l-4.4 4.4M9.9 14.1l-4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.35" opacity=".62"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
             <h2 id="dailyHubHeading">Daily Challenge</h2>
           </div>
+          <span class="daily-new-pill" id="dailyNewPill"><span class="dnp-dot" aria-hidden="true"></span><span id="dailyNewLbl">NEW TODAY</span></span>
           <span class="daily-done-badge" id="dailyHubBadge">3 games · /300</span>
         </div>
         <span class="daily-meta" id="dailyHubMeta">3 random music games</span>
@@ -248,18 +249,41 @@
       <h2 class="dh-title" id="dhTitle">Today's 3 Music Games</h2>
       <p class="dh-sub" id="dhSub">Spin to reveal today's lineup — same 3 games for everyone.</p>
 
-      <div class="dh-reels">
-        <div class="dh-reel-col" id="dhCol0">
-          <div class="dh-reel-window" id="dhWin0"><div class="dh-reel-payline" aria-hidden="true"></div><div class="dh-reel-strip" id="dhReel0"></div></div>
-          <div class="dh-slot-meta"><span class="dh-diff-pill" id="dhBadge0" hidden></span><span class="dh-slot-sub" id="dhSub0">Game 1</span></div>
+      <div class="dh-wheel-stage" id="dhWheelStage">
+        <div class="dh-wheel-wrap" id="dhWheelWrap">
+          <div class="dh-wheel-pointer" id="dhWheelPtr" aria-hidden="true"></div>
+          <div class="dh-wheel-rim" id="dhWheelRim">
+            <div class="dh-wheel-disc" id="dhWheelDisc"></div>
+            <button class="dh-wheel-hub" id="dhWheelHub" type="button" aria-label="Spin Daily Wheel">
+              <span class="dh-wheel-hub-lbl" id="dhWheelHubLbl">SPIN</span>
+            </button>
+          </div>
         </div>
-        <div class="dh-reel-col" id="dhCol1">
-          <div class="dh-reel-window" id="dhWin1"><div class="dh-reel-payline" aria-hidden="true"></div><div class="dh-reel-strip" id="dhReel1"></div></div>
-          <div class="dh-slot-meta"><span class="dh-diff-pill" id="dhBadge1" hidden></span><span class="dh-slot-sub" id="dhSub1">Game 2</span></div>
-        </div>
-        <div class="dh-reel-col" id="dhCol2">
-          <div class="dh-reel-window" id="dhWin2"><div class="dh-reel-payline" aria-hidden="true"></div><div class="dh-reel-strip" id="dhReel2"></div></div>
-          <div class="dh-slot-meta"><span class="dh-diff-pill" id="dhBadge2" hidden></span><span class="dh-slot-sub" id="dhSub2">Game 3</span></div>
+        <div class="dh-wheel-slots" id="dhWheelSlots">
+          <button class="dh-slot-card" id="dhSlot0" type="button" data-slot="0" disabled>
+            <span class="dh-slot-ico" id="dhSlotIco0" aria-hidden="true">?</span>
+            <div class="dh-slot-copy">
+              <b class="dh-slot-name" id="dhSlotName0">Game 1</b>
+              <span class="dh-slot-sub" id="dhSub0">Ready to spin</span>
+            </div>
+            <span class="dh-slot-tag" id="dhSlotTag0">#1</span>
+          </button>
+          <button class="dh-slot-card" id="dhSlot1" type="button" data-slot="1" disabled>
+            <span class="dh-slot-ico" id="dhSlotIco1" aria-hidden="true">?</span>
+            <div class="dh-slot-copy">
+              <b class="dh-slot-name" id="dhSlotName1">Game 2</b>
+              <span class="dh-slot-sub" id="dhSub1">Ready to spin</span>
+            </div>
+            <span class="dh-slot-tag" id="dhSlotTag1">#2</span>
+          </button>
+          <button class="dh-slot-card" id="dhSlot2" type="button" data-slot="2" disabled>
+            <span class="dh-slot-ico" id="dhSlotIco2" aria-hidden="true">?</span>
+            <div class="dh-slot-copy">
+              <b class="dh-slot-name" id="dhSlotName2">Game 3</b>
+              <span class="dh-slot-sub" id="dhSub2">Ready to spin</span>
+            </div>
+            <span class="dh-slot-tag" id="dhSlotTag2">#3</span>
+          </button>
         </div>
       </div>
 
@@ -739,6 +763,11 @@
       <div class="run-foot-links">
         <button class="btn ghostbtn customlink icon-btn" id="backToMenu" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="lbl">Back to menu</span></button>
       </div>
+      <button class="daily-nudge-bar" id="runDailyNudge" type="button" hidden>
+        <span class="dn-dot" aria-hidden="true"></span>
+        <span class="dn-txt" id="runDailyNudgeTxt">Today's Daily Challenge (3 games) is ready</span>
+        <span class="dn-cta" id="runDailyNudgeCta">Spin Daily →</span>
+      </button>
     </div>
   </div>
 </div>
@@ -774,6 +803,11 @@
       <div class="run-foot-links">
         <button class="btn ghostbtn customlink icon-btn" id="duelMenu" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="lbl">Back to menu</span></button>
       </div>
+      <button class="daily-nudge-bar" id="duelDailyNudge" type="button" hidden>
+        <span class="dn-dot" aria-hidden="true"></span>
+        <span class="dn-txt" id="duelDailyNudgeTxt">Today's Daily Challenge (3 games) is ready</span>
+        <span class="dn-cta" id="duelDailyNudgeCta">Spin Daily →</span>
+      </button>
     </div>
   </div>
 </div>

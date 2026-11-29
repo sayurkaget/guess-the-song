@@ -498,7 +498,7 @@ test('Wave 80 normalizes stroke style, viewBox centering, and optical sizing acr
 
   // All lobby title-ico SVGs use unified outline stroke-width="1.9" (no solid music blob)
   assert.doesNotMatch(html, /class="title-ico[^"]*"[^>]*><path[^>]*fill="currentColor"/);
-  assert.match(html, /class="title-ico is-green"[^>]*><rect x="3" y="5" width="18" height="14" rx="3" fill="none"/);
+  assert.match(html, /class="title-ico is-green"[^>]*><circle cx="12" cy="12" r="9\.2"/);
   assert.match(html, /class="title-ico is-purple"[^>]*><circle cx="10\.5" cy="10\.5" r="7\.2"/);
   // Broken zero-length dot on Genre & Era and open-arc playlist / gapped trophy stems are fixed
   assert.doesNotMatch(html, /m4 0h0/);

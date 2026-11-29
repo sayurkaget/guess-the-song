@@ -95,23 +95,93 @@
       }
     } catch {}
   }
-  function playLeverPull() {
-    haptic([20, 22, 12]);
+  let wheelDeg = 0;
+  let wheelHumNode = null;
+  let mgNoiseBuf = null;
+  function getMgNoiseBuffer(ctx) {
+    if (mgNoiseBuf && mgNoiseBuf._ctx === ctx) return mgNoiseBuf;
+    if (typeof ctx.createBuffer !== 'function') return null;
+    const len = Math.max(1, Math.floor((ctx.sampleRate || 44100) * 0.45));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate || 44100);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    buf._ctx = ctx;
+    mgNoiseBuf = buf;
+    return buf;
+  }
+  function stopWheelHum() {
+    if (!wheelHumNode) return;
+    try {
+      const { src, gain, ctx } = wheelHumNode;
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      src.stop(now + 0.075);
+    } catch {}
+    wheelHumNode = null;
+  }
+  function startWheelHum(durMs) {
+    stopWheelHum();
+    const ctx = getSpinAudio();
+    if (!ctx) return;
+    const buf = getMgNoiseBuffer(ctx);
+    if (!buf || typeof ctx.createBufferSource !== 'function' || typeof ctx.createBiquadFilter !== 'function') return;
+    try {
+      const now = ctx.currentTime;
+      const dur = Math.max(0.4, (durMs || 1800) / 1000);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.setValueAtTime(1.6, now);
+      bp.frequency.setValueAtTime(420, now);
+      bp.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+      bp.frequency.exponentialRampToValueAtTime(240, now + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.055, now + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.006, now + dur * 0.88);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + dur + 0.05);
+      wheelHumNode = { src, gain, ctx };
+    } catch {}
+  }
+  function playWheelStart() {
+    haptic([16, 20, 10]);
     const ctx = getSpinAudio();
     if (!ctx) return;
     try {
       const now = ctx.currentTime;
-      // Mechanical ratchet pull + spring click
-      [[190, 0, 0.08, 0.14], [130, 0.06, 0.09, 0.16], [420, 0.14, 0.05, 0.08]].forEach(([f, d, dur, v]) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(f, now + d);
-        o.frequency.exponentialRampToValueAtTime(f * 0.55, now + d + dur);
-        g.gain.setValueAtTime(v, now + d);
-        g.gain.exponentialRampToValueAtTime(0.0008, now + d + dur);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(now + d); o.stop(now + d + dur + 0.01);
-      });
+      // Smooth turntable launch kick + upward whirl whoosh
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(105, now);
+      o.frequency.exponentialRampToValueAtTime(235, now + 0.12);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.13, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.18);
+      const buf = getMgNoiseBuffer(ctx);
+      if (buf && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.Q.setValueAtTime(1.2, now);
+        f.frequency.setValueAtTime(360, now);
+        f.frequency.exponentialRampToValueAtTime(1500, now + 0.18);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.095, now + 0.02);
+        ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+        src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+        src.start(now); src.stop(now + 0.24);
+      }
     } catch {}
   }
   function playSpinTick(pitch) {
@@ -120,14 +190,33 @@
     if (!ctx) return;
     try {
       const now = ctx.currentTime;
+      const basePitch = Number.isFinite(pitch) ? pitch : 680;
+      // Crisp prize-wheel peg clack (resonant wood/metal ping + short snap transient)
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle';
-      o.frequency.setValueAtTime(pitch, now);
-      o.frequency.exponentialRampToValueAtTime(pitch * 0.45, now + 0.028);
-      g.gain.setValueAtTime(0.075, now);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
+      o.frequency.setValueAtTime(basePitch, now);
+      o.frequency.exponentialRampToValueAtTime(basePitch * 0.42, now + 0.028);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.095, now + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.036);
       o.connect(g); g.connect(ctx.destination);
-      o.start(now); o.stop(now + 0.036);
+      o.start(now); o.stop(now + 0.042);
+
+      const buf = getMgNoiseBuffer(ctx);
+      if (buf && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.setValueAtTime(2.4, now);
+        bp.frequency.setValueAtTime(Math.min(3400, basePitch * 3.1), now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.065, now + 0.002);
+        ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.022);
+        src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+        src.start(now, Math.random() * 0.2, 0.03);
+      }
     } catch {}
   }
   function playSpinLock(idx) {
@@ -217,20 +306,12 @@
     anchor.appendChild(b);
     setTimeout(() => { if (b.parentNode) b.parentNode.removeChild(b); }, 780);
   }
-  let mgNoiseBuf = null;
   function playFxPopper() {
     const ctx = getSpinAudio();
     if (!ctx) return;
     try {
       const now = ctx.currentTime;
-      if ((!mgNoiseBuf || mgNoiseBuf._ctx !== ctx) && typeof ctx.createBuffer === 'function') {
-        const len = Math.max(1, Math.floor((ctx.sampleRate || 44100) * 0.25));
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate || 44100);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
-        buf._ctx = ctx;
-        mgNoiseBuf = buf;
-      }
+      const noiseBuf = getMgNoiseBuffer(ctx);
       // Crisp mini party-popper thump + papery snap
       const osc = ctx.createOscillator(), og = ctx.createGain();
       osc.type = 'sine';
@@ -241,9 +322,9 @@
       og.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
       osc.connect(og); og.connect(ctx.destination);
       osc.start(now); osc.stop(now + 0.1);
-      if (mgNoiseBuf && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
+      if (noiseBuf && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
         const src = ctx.createBufferSource();
-        src.buffer = mgNoiseBuf;
+        src.buffer = noiseBuf;
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
         bp.Q.setValueAtTime(1.1, now);
@@ -423,6 +504,10 @@
     } catch {}
   }
 
+  function isTodayDone() {
+    return Boolean(readHubStateForDay(todayStr()).done);
+  }
+
   /* ================= Lobby & Streak Popover UI ================= */
   function refreshLobbyDailyUI() {
     const st = readHubStateForDay(todayStr());
@@ -437,26 +522,33 @@
     if (sPillNum) sPillNum.textContent = numTxt;
     if (dhStreakNum) dhStreakNum.textContent = numTxt;
     const sPillBtn = $('#streakPillBtn');
-    if (sPillBtn) sPillBtn.dataset.active = ov.current > 0 ? '1' : '0';
+    if (sPillBtn) {
+      sPillBtn.dataset.active = ov.current > 0 ? '1' : '0';
+      sPillBtn.dataset.unplayed = st.done ? '0' : '1';
+    }
 
     // Update Streak Popover contents
-    renderStreakPopover(ov);
+    renderStreakPopover(ov, st.done);
 
     // Update Unified Daily Hero Card in Lobby
     const card = $('#dailyHubCard');
     const badge = $('#dailyHubBadge');
+    const newPill = $('#dailyNewPill');
+    const newLbl = $('#dailyNewLbl');
     const status = $('#dailyHubStatus');
     const btn = $('#openDailyHub');
     const meta = $('#dailyHubMeta');
     const doneCount = st.results.filter(Boolean).length;
 
+    if (newPill) newPill.hidden = !!st.done;
+    if (newLbl) newLbl.textContent = doneCount > 0 ? t('IN PROGRESS', 'EN CURSO') : t('NEW TODAY', 'NUEVO HOY');
     if (meta) {
       if (st.done) {
         meta.textContent = rem ? t(`Next daily in ${rem}`, `Próximo diario en ${rem}`) : t('Completed today', 'Completado hoy');
       } else if (doneCount > 0) {
         meta.textContent = t(`${doneCount}/3 done · ${st.totalScore} pts`, `${doneCount}/3 listos · ${st.totalScore} pts`);
       } else {
-        meta.textContent = rem ? t(`3 random games · Resets in ${rem}`, `3 juegos al azar · Reinicia en ${rem}`) : t('3 random music games', '3 juegos musicales al azar');
+        meta.textContent = rem ? t(`Spin the wheel for 3 random games · Resets in ${rem}`, `Gira la rueda por 3 juegos · Reinicia en ${rem}`) : t('Spin the wheel for 3 random music games', 'Gira la rueda por 3 juegos musicales');
       }
     }
     if (card) {
@@ -490,9 +582,10 @@
     if (cd && rem) cd.textContent = rem;
   }
 
-  function renderStreakPopover(ov) {
+  function renderStreakPopover(ov, todayDone) {
     const body = $('#streakPopBody');
     if (!body) return;
+    const isDone = typeof todayDone === 'boolean' ? todayDone : isTodayDone();
     const archDays = archivedCompletedDays();
     const sinceTxt = ov.since ? t('Since ' + ov.since, 'Desde ' + ov.since) : t('Finish today’s Daily to start', 'Completa el Diario de hoy para empezar');
     const daysHtml = ov.days28.map((d) => {
@@ -503,9 +596,13 @@
       return `<button type="button" class="sp-day${d.played ? ' is-on' : ''}${isArch ? ' is-arch' : ''}${d.isToday ? ' is-today' : ''}" data-day="${esc(d.day)}" title="${esc(label)}">${d.dom}</button>`;
     }).join('');
     const wds = ov.days28.slice(0, 7).map((d) => `<span class="sp-wd">${d.wd}</span>`).join('');
+    const playDailyHtml = !isDone
+      ? `<button type="button" class="sp-play-daily" id="spPlayDailyBtn">${esc(t("Spin Today's Daily →", 'Girar Diario de Hoy →'))}</button>`
+      : '';
     body.innerHTML =
       `<div class="sp-kicker">${esc(t('DAILY STREAK', 'RACHA DIARIA'))}</div>` +
       `<div class="sp-hero"><span class="sp-flame" aria-hidden="true">🔥</span><div><div class="sp-val"><b>${ov.current}</b> ${esc(t(ov.current === 1 ? 'day' : 'days', ov.current === 1 ? 'día' : 'días'))}</div><div class="sp-since">${esc(sinceTxt)}</div></div></div>` +
+      playDailyHtml +
       `<div class="sp-cal-lbl">${esc(t('Last 28 days', 'Últimos 28 días'))}</div>` +
       `<div class="sp-cal-tip">${esc(t('Tap any date to practice past Dailies', 'Toca cualquier fecha para practicar Diarios pasados'))}</div>` +
       `<div class="sp-grid">${wds}${daysHtml}</div>` +
@@ -567,15 +664,104 @@
     spinTimers = [];
     spinRafs = [];
     spinAnimating = false;
-    for (let i = 0; i < 3; i++) {
-      const w = $('#dhWin' + i);
-      if (w) w.classList.remove('is-spinning', 'is-suspense');
-    }
+    stopWheelHum();
+    const rim = $('#dhWheelRim');
+    if (rim) rim.classList.remove('is-spinning', 'is-suspense');
+    const ptr = $('#dhWheelPtr');
+    if (ptr) ptr.classList.remove('is-tick');
   }
 
   function nextUnfinishedSlotIndex() {
     if (!hubState) return 0;
     return hubState.results.findIndex((r) => !r);
+  }
+
+  const WHEEL_SPIN_DURS = [2150, 1850, 2550];
+  const WHEEL_EXTRA_LOOPS = [3, 2, 3];
+  const WHEEL_PAUSE_MS = [340, 380];
+  let wheelBuilt = false;
+
+  function buildVinylWheel() {
+    const disc = $('#dhWheelDisc');
+    if (!disc || wheelBuilt) return;
+    const n = Hub.GAMES.length;
+    const segDeg = 360 / n;
+    const stops = Hub.GAMES.map((g, i) => {
+      const c = gameColor(g.id);
+      return `color-mix(in srgb,${c} 32%,#081911) ${(i * segDeg).toFixed(2)}deg ${((i + 1) * segDeg).toFixed(2)}deg`;
+    }).join(',');
+    disc.style.background = `conic-gradient(${stops})`;
+    const iconsHtml = Hub.GAMES.map((g, i) => {
+      const deg = i * segDeg + segDeg / 2;
+      const c = gameColor(g.id);
+      return `<div class="dh-wheel-seg-ico" style="transform:rotate(${deg.toFixed(1)}deg)"><span style="color:${c};border-color:color-mix(in srgb,${c} 52%,transparent)">${ICONS[g.id] || ''}</span></div>`;
+    }).join('');
+    const pegsHtml = Hub.GAMES.map((_, i) =>
+      `<div class="dh-wheel-peg" style="transform:rotate(${(i * segDeg).toFixed(1)}deg)"></div>`
+    ).join('');
+    disc.innerHTML = `<div class="dh-wheel-grooves" aria-hidden="true"></div>${iconsHtml}${pegsHtml}`;
+    wheelBuilt = true;
+  }
+
+  function angleForGame(gameId) {
+    const n = Hub.GAMES.length;
+    const segDeg = 360 / n;
+    const idx = Math.max(0, Hub.GAMES.findIndex((g) => g.id === gameId));
+    return (360 - (idx * segDeg + segDeg / 2)) % 360;
+  }
+
+  function renderWheelSlot(slotIdx, landed, interactive) {
+    const card = $('#dhSlot' + slotIdx);
+    const ico = $('#dhSlotIco' + slotIdx);
+    const nameEl = $('#dhSlotName' + slotIdx);
+    const sub = $('#dhSub' + slotIdx);
+    const tag = $('#dhSlotTag' + slotIdx);
+    if (!card || !hubState) return;
+    const slot = hubState.slots[slotIdx];
+    const res = hubState.results[slotIdx];
+    const nextIdx = nextUnfinishedSlotIndex();
+    const rc = gameColor(slot.gameId);
+
+    card.className = 'dh-slot-card';
+    card.style.setProperty('--rc', rc);
+
+    if (!landed) {
+      card.disabled = true;
+      if (ico) ico.textContent = '?';
+      if (nameEl) nameEl.textContent = t('Game ' + (slotIdx + 1), 'Juego ' + (slotIdx + 1));
+      if (sub) { sub.textContent = t('Ready to spin', 'Listo para girar'); sub.className = 'dh-slot-sub'; sub.style.removeProperty('--rc'); }
+      if (tag) tag.textContent = '#' + (slotIdx + 1);
+      return;
+    }
+
+    card.classList.add('is-landed');
+    card.disabled = !interactive;
+    if (ico) ico.innerHTML = ICONS[slot.gameId] || '';
+    if (nameEl) nameEl.textContent = gameLabel(slot.gameId);
+    if (res) {
+      card.classList.add('is-done');
+      if (sub) {
+        sub.textContent = `+${res.score} · ${res.shortSummary || ''}`;
+        sub.className = 'dh-slot-sub is-done';
+        sub.style.removeProperty('--rc');
+      }
+      if (tag) tag.textContent = '✓ ' + res.score;
+    } else if (slotIdx === nextIdx) {
+      card.classList.add('is-next');
+      if (sub) {
+        sub.textContent = interactive ? t('Up next · Tap to play', 'Siguiente · Toca para jugar') : t('Up next', 'Siguiente');
+        sub.className = 'dh-slot-sub is-next';
+        sub.style.setProperty('--rc', rc);
+      }
+      if (tag) tag.textContent = t('NEXT', 'SIG.');
+    } else {
+      if (sub) {
+        sub.textContent = t('Game ' + (slotIdx + 1), 'Juego ' + (slotIdx + 1));
+        sub.className = 'dh-slot-sub';
+        sub.style.removeProperty('--rc');
+      }
+      if (tag) tag.textContent = '#' + (slotIdx + 1);
+    }
   }
 
   function renderDailyHub() {
@@ -613,22 +799,29 @@
 
     spinPanel.hidden = false;
     scorePanel.hidden = true;
+    buildVinylWheel();
 
     const titleEl = $('#dhTitle');
     const subEl = $('#dhSub');
     const ctaBtn = $('#dhMainBtn');
+    const hubBtn = $('#dhWheelHub');
+    const hubLbl = $('#dhWheelHubLbl');
+    const disc = $('#dhWheelDisc');
     const nextIdx = nextUnfinishedSlotIndex();
 
     if (!st.spun) {
       if (titleEl) titleEl.textContent = isArch ? t(`Archive · ${st.day}`, `Archivo · ${st.day}`) : t("Today's 3 Music Games", '3 Juegos Musicales de Hoy');
       if (subEl) subEl.textContent = isArch
         ? t('Practice past Daily — won’t affect today’s streak.', 'Práctica de Diario pasado — no afecta tu racha de hoy.')
-        : t('Spin to reveal today’s lineup — same 3 games for everyone.', 'Gira para revelar los 3 juegos de hoy — iguales para todos.');
+        : t('Spin the vinyl wheel to reveal today’s lineup — same 3 games for everyone.', 'Gira la rueda para revelar los 3 juegos de hoy — iguales para todos.');
       if (ctaBtn) {
-        ctaBtn.textContent = isArch ? t('Spin Archive Games', 'Girar Juegos de Archivo') : t("Spin Today's Games", 'Girar Juegos de Hoy');
+        ctaBtn.textContent = isArch ? t('Spin Archive Wheel', 'Girar Rueda de Archivo') : t("Spin Today's Games", 'Girar Juegos de Hoy');
         ctaBtn.disabled = false;
       }
-      for (let i = 0; i < 3; i++) buildReelStrip(i, false);
+      if (hubBtn) hubBtn.classList.remove('is-done');
+      if (hubLbl) hubLbl.textContent = t('SPIN', 'GIRAR');
+      if (disc) disc.style.transform = `rotate(${wheelDeg.toFixed(1)}deg)`;
+      for (let i = 0; i < 3; i++) renderWheelSlot(i, false, false);
     } else {
       const nextSlot = st.slots[nextIdx >= 0 ? nextIdx : 0];
       if (titleEl) titleEl.textContent = isArch ? t(`Archive · ${st.day}`, `Archivo · ${st.day}`) : t("Today's 3 Music Games", '3 Juegos Musicales de Hoy');
@@ -639,85 +832,23 @@
         ctaBtn.textContent = t(`Play ${gameLabel(nextSlot.gameId)} →`, `Jugar ${gameLabel(nextSlot.gameId)} →`);
         ctaBtn.disabled = false;
       }
-      for (let i = 0; i < 3; i++) buildReelStrip(i, true);
-    }
-  }
-
-  const REEL_STEP = 58; // 52px card + 6px gap
-  const REEL_BASE_LOOPS = [4, 6, 8]; // high-travel escalating casino slot loops
-  function buildReelStrip(slotIdx, landed) {
-    const strip = $('#dhReel' + slotIdx);
-    const win = $('#dhWin' + slotIdx);
-    const col = $('#dhCol' + slotIdx);
-    const badge = $('#dhBadge' + slotIdx);
-    const sub = $('#dhSub' + slotIdx);
-    if (!strip || !hubState) return;
-    const slot = hubState.slots[slotIdx];
-    const res = hubState.results[slotIdx];
-    const nextIdx = nextUnfinishedSlotIndex();
-
-    const rc = gameColor(slot.gameId);
-    if (col) col.classList.remove('is-recoil', 'is-finale');
-    if (win) {
-      win.className = 'dh-reel-window';
-      win.style.setProperty('--rc', rc);
-    }
-
-    const list = [];
-    for (let loop = 0; loop < 10; loop++) {
-      for (let i = 0; i < Hub.GAMES.length; i++) list.push(Hub.GAMES[i]);
-    }
-    strip.innerHTML = list.map((g, idx) =>
-      `<div class="dh-reel-item" data-idx="${idx}" data-gid="${g.id}">` +
-        `<span class="dh-reel-ico">${ICONS[g.id] || ''}</span>` +
-        `<span class="dh-reel-name">${esc(gameLabel(g.id))}</span>` +
-      `</div>`
-    ).join('');
-
-    const targetGameIdx = Hub.GAMES.findIndex((g) => g.id === slot.gameId);
-    const targetRow = REEL_BASE_LOOPS[slotIdx] * Hub.GAMES.length + Math.max(0, targetGameIdx);
-
-    strip.style.transition = 'none';
-    if (badge) badge.hidden = true;
-    if (!landed) {
-      const idleRow = 1 + slotIdx * 2;
-      strip.style.transform = `translate3d(0,${-(idleRow * REEL_STEP) + 54}px,0)`;
-      if (sub) { sub.textContent = t('Game ' + (slotIdx + 1), 'Juego ' + (slotIdx + 1)); sub.className = 'dh-slot-sub'; sub.style.removeProperty('--rc'); }
-    } else {
-      strip.style.transform = `translate3d(0,${-(targetRow * REEL_STEP) + 54}px,0)`;
-      if (win) win.classList.add('is-locked', 'is-flash');
-      const card = strip.querySelector(`[data-idx="${targetRow}"]`);
-      if (card) {
-        card.style.setProperty('--rc', rc);
-        card.classList.add('is-landed');
-        if (res) card.classList.add('is-done');
-      }
-      if (sub) {
-        if (res) {
-          sub.textContent = `+${res.score} · ${res.shortSummary || ''}`;
-          sub.className = 'dh-slot-sub is-done';
-          sub.style.removeProperty('--rc');
-        } else if (slotIdx === nextIdx) {
-          sub.textContent = t('Up next', 'Siguiente');
-          sub.className = 'dh-slot-sub is-next';
-          sub.style.setProperty('--rc', rc);
-        } else {
-          sub.textContent = t('Game ' + (slotIdx + 1), 'Juego ' + (slotIdx + 1));
-          sub.className = 'dh-slot-sub';
-          sub.style.removeProperty('--rc');
-        }
-      }
+      if (hubBtn) hubBtn.classList.add('is-done');
+      if (hubLbl) hubLbl.textContent = t('PLAY', 'JUGAR');
+      wheelDeg = angleForGame(st.slots[2].gameId);
+      if (disc) disc.style.transform = `rotate(${wheelDeg.toFixed(1)}deg)`;
+      for (let i = 0; i < 3; i++) renderWheelSlot(i, true, true);
     }
   }
 
   function startDailySpin() {
     if (!hubState) loadHubState();
     if (spinAnimating) {
-      // Tap to skip spin animation!
+      // Tap to skip spin animation immediately!
       clearSpinTimers();
       hubState.spun = true;
       saveHubState();
       renderDailyHub();
+      playSpinLock(2);
       return;
     }
     if (hubState.spun) {
@@ -736,127 +867,100 @@
     }
 
     clearSpinTimers();
+    buildVinylWheel();
     spinAnimating = true;
     const titleEl = $('#dhTitle');
     const ctaBtn = $('#dhMainBtn');
-    const reelsBox = $('.dh-reels');
-    if (titleEl) titleEl.textContent = t('Rolling today’s lineup…', 'Sorteando los juegos de hoy…');
+    const hubLbl = $('#dhWheelHubLbl');
+    const disc = $('#dhWheelDisc');
+    const rim = $('#dhWheelRim');
+    const ptr = $('#dhWheelPtr');
+    const stage = $('#dhWheelStage');
+    if (titleEl) titleEl.textContent = t('Spinning today’s lineup…', 'Girando los juegos de hoy…');
     if (ctaBtn) ctaBtn.textContent = t('Tap to skip', 'Toca para saltar');
+    if (hubLbl) hubLbl.textContent = t('SKIP', 'SALTAR');
+    for (let i = 0; i < 3; i++) renderWheelSlot(i, false, false);
 
-    // Crisp mechanical slot start ratchet
-    playLeverPull();
+    const n = Hub.GAMES.length;
+    const segDeg = 360 / n;
+    const pows = [3.8, 3.6, 4.4];
 
-    // Extended casino-slot physics: high-speed cruise -> staggered heavy slam -> dramatic Reel 3 suspense crawl (~4.85s)
-    const durs = [2050, 3250, 4850];
-    hubState.slots.forEach((slot, rIdx) => {
-      const strip = $('#dhReel' + rIdx);
-      const win = $('#dhWin' + rIdx);
-      const col = $('#dhCol' + rIdx);
-      if (!strip) return;
-      const targetGameIdx = Hub.GAMES.findIndex((g) => g.id === slot.gameId);
-      const targetRow = REEL_BASE_LOOPS[rIdx] * Hub.GAMES.length + Math.max(0, targetGameIdx);
-      const startY = -((1 + rIdx * 2) * REEL_STEP) + 54;
-      const endY = -(targetRow * REEL_STEP) + 54;
-      const dist = endY - startY;
-      const dur = durs[rIdx];
+    function spinPick(slotIdx) {
+      if (!spinAnimating || !hubState) return;
+      const slot = hubState.slots[slotIdx];
+      const desiredMod = angleForGame(slot.gameId);
+      const curMod = ((wheelDeg % 360) + 360) % 360;
+      const delta = (desiredMod - curMod + 360) % 360;
+      const startDeg = wheelDeg;
+      const endDeg = startDeg + WHEEL_EXTRA_LOOPS[slotIdx] * 360 + delta;
+      const dur = WHEEL_SPIN_DURS[slotIdx];
+      const pow = pows[slotIdx];
       const t0 = performance.now();
-      let lastRowPassed = -1;
+      let lastSeg = Math.floor(startDeg / segDeg);
       let suspenseOn = false;
 
-      const rc = gameColor(slot.gameId);
-      if (win) {
-        win.style.setProperty('--rc', rc);
-        win.classList.remove('is-locked', 'is-flash', 'is-suspense');
-        win.classList.add('is-spinning');
+      if (rim) {
+        rim.classList.add('is-spinning');
+        rim.classList.remove('is-suspense');
       }
-      if (col) col.classList.remove('is-recoil', 'is-finale');
-      strip.style.transition = 'none';
+      playWheelStart();
+      startWheelHum(dur);
 
       function frame(now) {
         if (!spinAnimating) return;
-        const el = now - t0;
-        const p = Math.min(1, el / dur);
-        let y, vel;
-        const overshoot = rIdx === 2 ? 1.028 : 1.02;
-        if (p < 0.055) {
-          // Anticipation pull-back upward before reel launch
-          const k = p / 0.055;
-          y = startY + Math.sin(k * Math.PI) * 18;
-          vel = 0;
-        } else {
-          const u = (p - 0.055) / 0.945;
-          const pow = rIdx === 2 ? 4.9 : (rIdx === 1 ? 4.3 : 3.9);
-          let eased;
-          if (u < 0.91) {
-            const s = u / 0.91;
-            // Fast initial cruise blending smoothly into long dramatic brake
-            eased = (1 - Math.pow(1 - s, pow)) * overshoot;
-            vel = Math.pow(1 - s, pow - 1);
-          } else {
-            // Crisp mechanical overshoot snap-back into exact payline
-            const s = (u - 0.91) / 0.09;
-            eased = overshoot - (overshoot - 1) * (1 - Math.pow(1 - s, 2.2));
-            vel = 0;
-          }
-          y = startY + dist * eased;
-          if (rIdx === 2 && !suspenseOn && el > durs[1] - 60 && p < 0.97 && win) {
-            suspenseOn = true;
-            win.classList.add('is-suspense');
-          }
-        }
-        // Pure GPU transform (zero per-frame Gaussian blur rasterization!)
-        const stretch = vel > 0.2 ? (1 + Math.min(0.045, (vel - 0.2) * 0.06)) : 1;
-        strip.style.transform = stretch > 1.001
-          ? `translate3d(0,${y.toFixed(1)}px,0) scaleY(${stretch.toFixed(3)})`
-          : `translate3d(0,${y.toFixed(1)}px,0)`;
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, pow);
+        const velNorm = Math.pow(1 - p, pow - 1);
+        wheelDeg = startDeg + (endDeg - startDeg) * eased;
+        if (disc) disc.style.transform = `rotate(${wheelDeg.toFixed(2)}deg)`;
 
-        // Per-symbol slot click synced to active reel (rising tension pitch on final Reel 3 ticks!)
-        const curRow = Math.floor((-y + 54) / REEL_STEP);
-        if (curRow !== lastRowPassed && p >= 0.055 && p < 0.985) {
-          lastRowPassed = curRow;
-          if (rIdx === 0 || el > durs[rIdx - 1] - 120) {
-            const isSuspenseTick = rIdx === 2 && el > durs[1];
-            const pitch = isSuspenseTick ? (480 + p * 440) : (520 + (1 - p) * 320);
-            playSpinTick(pitch);
+        if (slotIdx === 2 && !suspenseOn && p > 0.56 && p < 0.98 && rim) {
+          suspenseOn = true;
+          rim.classList.add('is-suspense');
+        }
+
+        const seg = Math.floor(wheelDeg / segDeg);
+        if (seg !== lastSeg && p < 0.992) {
+          lastSeg = seg;
+          if (ptr) {
+            ptr.classList.add('is-tick');
+            const ptid = setTimeout(() => { if (ptr) ptr.classList.remove('is-tick'); }, 60);
+            spinTimers.push(ptid);
           }
+          const tickPitch = slotIdx === 2 && suspenseOn
+            ? (540 + (1 - p) * 340)
+            : (520 + velNorm * 420);
+          playSpinTick(tickPitch);
         }
 
         if (p < 1) {
-          spinRafs[rIdx] = requestAnimationFrame(frame);
+          spinRafs[0] = requestAnimationFrame(frame);
         } else {
-          spinRafs[rIdx] = 0;
-          strip.style.transform = `translate3d(0,${endY}px,0)`;
-          if (win) {
-            win.classList.remove('is-spinning', 'is-suspense');
-            win.classList.add('is-locked', 'is-flash');
-          }
-          if (col) col.classList.add('is-recoil');
-          const card = strip.querySelector(`[data-idx="${targetRow}"]`);
-          if (card) {
-            card.style.setProperty('--rc', rc);
-            card.classList.add('is-landed');
-          }
-          const badge = $('#dhBadge' + rIdx);
-          const sub = $('#dhSub' + rIdx);
-          if (badge) badge.hidden = true;
-          if (sub) {
-            sub.textContent = rIdx === 0 ? t('Up next', 'Siguiente') : t('Game ' + (rIdx + 1), 'Juego ' + (rIdx + 1));
-            sub.className = rIdx === 0 ? 'dh-slot-sub is-next' : 'dh-slot-sub';
-            if (rIdx === 0) sub.style.setProperty('--rc', rc);
-            else sub.style.removeProperty('--rc');
-          }
-          playSpinLock(rIdx);
-          if (rIdx === 2) {
+          spinRafs[0] = 0;
+          wheelDeg = endDeg;
+          if (disc) disc.style.transform = `rotate(${wheelDeg.toFixed(2)}deg)`;
+          stopWheelHum();
+          if (rim) rim.classList.remove('is-spinning', 'is-suspense');
+          renderWheelSlot(slotIdx, true, false);
+          playSpinLock(slotIdx);
+
+          if (slotIdx < 2) {
+            const nextTid = setTimeout(() => spinPick(slotIdx + 1), WHEEL_PAUSE_MS[slotIdx]);
+            spinTimers.push(nextTid);
+          } else {
             spinAnimating = false;
             hubState.spun = true;
             saveHubState();
-            if (reelsBox) spawnWinSparks(reelsBox);
+            for (let i = 0; i < 3; i++) renderWheelSlot(i, true, true);
+            if (stage) spawnWinSparks(stage);
             if (titleEl) titleEl.textContent = hubState.isArchive ? t(`Archive · ${hubState.day}`, `Archivo · ${hubState.day}`) : t("Today's 3 Music Games", '3 Juegos Musicales de Hoy');
             if (ctaBtn) ctaBtn.textContent = t(`Play ${gameLabel(hubState.slots[0].gameId)} →`, `Jugar ${gameLabel(hubState.slots[0].gameId)} →`);
-            // Cascading jackpot wave across all 3 columns
+            const hubBtn = $('#dhWheelHub');
+            if (hubBtn) hubBtn.classList.add('is-done');
+            if (hubLbl) hubLbl.textContent = t('PLAY', 'JUGAR');
             [0, 1, 2].forEach((ci) => {
               const finaleTid = setTimeout(() => {
-                const c = $('#dhCol' + ci);
+                const c = $('#dhSlot' + ci);
                 if (c) c.classList.add('is-finale');
               }, 110 + ci * 95);
               spinTimers.push(finaleTid);
@@ -864,8 +968,9 @@
           }
         }
       }
-      spinRafs[rIdx] = requestAnimationFrame(frame);
-    });
+      spinRafs[0] = requestAnimationFrame(frame);
+    }
+    spinPick(0);
   }
 
   /* ================= Completed Scorecard (/300 + 15-band D1 Histogram) ================= */
@@ -1636,6 +1741,14 @@
         `</div>`
       : '';
 
+    const dailyNudgeHtml = (!dailySlot && !isTodayDone())
+      ? `<button class="daily-nudge-bar" id="mgDailyNudge" type="button">` +
+          `<span class="dn-dot" aria-hidden="true"></span>` +
+          `<span class="dn-txt">${esc(t("Today's Daily Challenge (3 games) is ready", 'El Desafío Diario de hoy (3 juegos) está listo'))}</span>` +
+          `<span class="dn-cta">${esc(t('Spin Daily →', 'Girar Diario →'))}</span>` +
+        `</button>`
+      : '';
+
     controls.innerHTML =
       `<div class="mg-reveal-card${won ? ' is-win' : ' is-lose'}">` +
         verdictHtml +
@@ -1650,7 +1763,17 @@
         `</div>` +
         ytWrapHtml +
         `<div class="mg-rev-actions${canChallenge ? ' is-pair' : ''}">${actionHtml}</div>` +
+        dailyNudgeHtml +
       `</div>`;
+
+    const mgDailyNudge = $('#mgDailyNudge');
+    if (mgDailyNudge) {
+      mgDailyNudge.onclick = () => {
+        if (bridge && bridge.stopAudio) bridge.stopAudio();
+        if (bridge && bridge.undockMiniVolume) bridge.undockMiniVolume();
+        showDailyHub();
+      };
+    }
 
     const revCard = controls.querySelector('.mg-reveal-card');
     const stageCard = $('.mg-stage-card');
@@ -2636,7 +2759,9 @@
     bridge = appBridge;
 
     const openBtn = $('#openDailyHub');
-    if (openBtn) openBtn.onclick = () => showDailyHub();
+    if (openBtn) openBtn.onclick = (e) => { e.stopPropagation(); showDailyHub(); };
+    const hubCard = $('#dailyHubCard');
+    if (hubCard) hubCard.onclick = () => showDailyHub();
     const dhBack = $('#dhBack');
     if (dhBack) dhBack.onclick = () => {
       clearSpinTimers();
@@ -2644,11 +2769,27 @@
     };
     const dhMainBtn = $('#dhMainBtn');
     if (dhMainBtn) dhMainBtn.onclick = startDailySpin;
+    const dhWheelHub = $('#dhWheelHub');
+    if (dhWheelHub) dhWheelHub.onclick = startDailySpin;
+    for (let i = 0; i < 3; i++) {
+      const slotBtn = $('#dhSlot' + i);
+      if (slotBtn) slotBtn.onclick = () => {
+        if (!hubState || !hubState.spun || spinAnimating) return;
+        launchDailySlot(i);
+      };
+    }
     const dhTodayBtn = $('#dhTodayBtn');
     if (dhTodayBtn) dhTodayBtn.onclick = () => showDailyHub();
     const spPopBody = $('#streakPopBody');
     if (spPopBody) {
       spPopBody.addEventListener('click', (e) => {
+        const playBtn = e.target.closest('#spPlayDailyBtn');
+        if (playBtn) {
+          const pop = $('#streakPopover');
+          if (pop) pop.hidden = true;
+          showDailyHub();
+          return;
+        }
         const dayBtn = e.target.closest('button.sp-day[data-day]');
         if (!dayBtn) return;
         const pop = $('#streakPopover');
@@ -2811,6 +2952,7 @@
     showDailyHub,
     openDailyArchive,
     refreshLobbyDailyUI,
+    isTodayDone,
     syncLang,
     startFreeMiniGame,
     clearFreeSessions,

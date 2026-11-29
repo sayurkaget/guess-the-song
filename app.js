@@ -4398,6 +4398,23 @@
         return;
       }
 
+      const runNudge = $('#runDailyNudge');
+      if (runNudge) {
+        const dailyUI = typeof window !== 'undefined' ? window.TuneUpDailyUI : null;
+        const showNudge = Boolean(!S.daily && !S.challenge && !S.runChallenge && dailyUI && typeof dailyUI.isTodayDone === 'function' && !dailyUI.isTodayDone());
+        runNudge.hidden = !showNudge;
+        if (showNudge) {
+          const isEs = settings.lang === 'es';
+          if ($('#runDailyNudgeTxt')) $('#runDailyNudgeTxt').textContent = isEs ? 'El Desafío Diario de hoy (3 juegos) está listo' : "Today's Daily Challenge (3 games) is ready";
+          if ($('#runDailyNudgeCta')) $('#runDailyNudgeCta').textContent = isEs ? 'Girar Diario →' : 'Spin Daily →';
+          runNudge.onclick = () => {
+            closeAll();
+            stopAudio();
+            if (typeof stopSummaryPreview === 'function') stopSummaryPreview();
+            dailyUI.showDailyHub();
+          };
+        }
+      }
       open($('#runModal'));
       confetti('#runConfetti', wonRun ? 'win' : 'lose');
     },
@@ -6105,6 +6122,22 @@
       if (bgr) {
         if (fanArts[0]) { bgr.style.backgroundImage = 'url("' + fanArts[0] + '")'; bgr.classList.add('on'); }
         else bgr.classList.remove('on');
+      }
+      const duelNudge = $('#duelDailyNudge');
+      if (duelNudge) {
+        const dailyUI = typeof window !== 'undefined' ? window.TuneUpDailyUI : null;
+        const showNudge = Boolean(!ds.hubSlot && !ds.challenge && dailyUI && typeof dailyUI.isTodayDone === 'function' && !dailyUI.isTodayDone());
+        duelNudge.hidden = !showNudge;
+        if (showNudge) {
+          const isEs = settings.lang === 'es';
+          if ($('#duelDailyNudgeTxt')) $('#duelDailyNudgeTxt').textContent = isEs ? 'El Desafío Diario de hoy (3 juegos) está listo' : "Today's Daily Challenge (3 games) is ready";
+          if ($('#duelDailyNudgeCta')) $('#duelDailyNudgeCta').textContent = isEs ? 'Girar Diario →' : 'Spin Daily →';
+          duelNudge.onclick = () => {
+            closeAll();
+            stopDuel();
+            dailyUI.showDailyHub();
+          };
+        }
       }
       open($('#duelModal'));
       syncBadges(true);
