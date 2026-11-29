@@ -396,23 +396,26 @@
     const wrap = document.createElement('div');
     wrap.className = 'mg-sparks';
     wrap.setAttribute('aria-hidden', 'true');
-    const colors = palette || ['#25e07d', '#58ffad', '#ffd06b', '#41f596', '#fde047'];
-    const count = 14;
+    const colors = palette || ['#25e07d', '#58ffad', '#ffd06b', '#38bdf8', '#fde047'];
+    const count = 20;
     for (let i = 0; i < count; i++) {
       const s = document.createElement('i');
-      s.className = 'mg-spark';
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.28;
-      const dist = 34 + Math.random() * 52;
+      s.className = 'mg-spark' + (i % 2 === 0 ? ' is-ribbon' : '');
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.24;
+      const dist = 44 + Math.random() * 68;
       if (s.style && typeof s.style.setProperty === 'function') {
-        s.style.setProperty('--dx', (Math.cos(angle) * dist).toFixed(1) + 'px');
-        s.style.setProperty('--dy', (Math.sin(angle) * dist).toFixed(1) + 'px');
+        s.style.setProperty('--dx1', (Math.cos(angle) * dist * 0.74).toFixed(1) + 'px');
+        s.style.setProperty('--dy1', (Math.sin(angle) * dist * 0.74 - 20).toFixed(1) + 'px');
+        s.style.setProperty('--dx2', (Math.cos(angle) * dist * 1.1 + (Math.random() - 0.5) * 14).toFixed(1) + 'px');
+        s.style.setProperty('--dy2', (Math.sin(angle) * dist * 0.85 + 22 + Math.random() * 18).toFixed(1) + 'px');
+        s.style.setProperty('--r', Math.round((Math.random() - 0.5) * 320) + 'deg');
         s.style.setProperty('--c', colors[i % colors.length]);
-        s.style.animationDelay = (Math.random() * 60).toFixed(0) + 'ms';
+        s.style.animationDelay = (Math.random() * 55).toFixed(0) + 'ms';
       }
       wrap.appendChild(s);
     }
     if (typeof anchor.appendChild === 'function') anchor.appendChild(wrap);
-    setTimeout(() => { if (typeof wrap.remove === 'function') wrap.remove(); }, 820);
+    setTimeout(() => { if (typeof wrap.remove === 'function') wrap.remove(); }, 1040);
   }
 
   /* ================= katalog & pencarian ================= */
@@ -1419,15 +1422,40 @@
   function pickSongFrom(poolSrc, stageIdx, offset, excludeSlugs = null) {
     // jangan ulang lagu yang sudah keluar di tahap sebelumnya dalam sesi ini
     const used = S.stages.filter(Boolean);
+    const usedSlugs = new Set();
+    const usedTrackIds = new Set();
+    for (let i = 0; i < used.length; i++) {
+      if (used[i].slug) usedSlugs.add(used[i].slug);
+      if (used[i].trackId) usedTrackIds.add(String(used[i].trackId));
+    }
+    const fastCheckUsed = poolSrc.length > 200;
+    const skipSpoken = !S.custom || S.custom.kind !== 'spotify';
     const avail = poolSrc.filter((s) =>
       (!excludeSlugs || !excludeSlugs.has(s.slug)) &&
-      (!S.custom || S.custom.kind !== 'spotify' ? !SKIP_SPOKEN_PREVIEW_IDS.has(String(s.trackId || '')) : true) &&
-      used.every((u) => s.slug !== u.slug && !sameRecording(s, u)));
+      (!skipSpoken || !SKIP_SPOKEN_PREVIEW_IDS.has(String(s.trackId || ''))) &&
+      !usedSlugs.has(s.slug) &&
+      (!s.trackId || !usedTrackIds.has(String(s.trackId))) &&
+      (fastCheckUsed || used.every((u) => !sameRecording(s, u))));
     const from = avail.length ? avail : poolSrc;
 
     const recent = LS.get('tl:recent', []);
-    const fresh = from.filter((s) => recent.indexOf(s.slug) < 0);
+    const recentSet = recent.length ? new Set(recent) : null;
+    const fresh = recentSet ? from.filter((s) => !recentSet.has(s.slug)) : from;
     const src = fresh.length > 3 ? fresh : from;
+    const pickDiverse = (list, bIdx, adapt) => {
+      if (!used.length || list.length <= 4) return pickWeightedClassic(list, bIdx, adapt);
+      if (list.length > 200) {
+        let best = null;
+        for (let tries = 0; tries < 10; tries++) {
+          const cand = pickWeightedClassic(list, bIdx, adapt);
+          best = cand;
+          if (used.every((u) => !sameRecording(cand, u) && !sameArtist(cand, u))) return cand;
+        }
+        return best;
+      }
+      const diverse = list.filter((s) => used.every((u) => !sameArtist(s, u)));
+      return pickWeightedClassic(diverse.length >= 4 ? diverse : list, bIdx, adapt);
+    };
     if (S.custom && S.custom.kind !== 'spotify' && src.length > 1) {
       const ranked = src.slice().sort((a, b) => (a.rank ?? a.tier ?? 0) - (b.rank ?? b.tier ?? 0));
       const core = ranked.length > 48 ? ranked.slice(0, 48) : ranked;
@@ -1467,11 +1495,7 @@
         if (inBand.length < 12 && band.min > 0) inBand = src.filter((s) => matchesBand(s, true, band.min * 0.6));
         if (inBand.length < 12) inBand = src.filter((s) => matchesBand(s, false, band.min * 0.6));
         if (inBand.length >= 12) {
-          if (used.length && inBand.length > 4) {
-            const diverse = inBand.filter((s) => used.every((u) => !sameArtist(s, u)));
-            if (diverse.length >= 4) inBand = diverse;
-          }
-          return pickWeightedClassic(inBand, bIdx, adapt);
+          return pickDiverse(inBand, bIdx, adapt);
         }
       }
       const tiers = [...new Set(src.map((s) => s.tier).filter(Boolean))].sort((a, b) => a - b);
@@ -1503,11 +1527,7 @@
             }
           }
         }
-        if (used.length && byTier.length > 4) {
-          const diverse = byTier.filter((s) => used.every((u) => !sameArtist(s, u)));
-          if (diverse.length >= 4) byTier = diverse;
-        }
-        if (byTier.length) return pickWeightedClassic(byTier, bIdx, adapt);
+        if (byTier.length) return pickDiverse(byTier, bIdx, adapt);
       }
     }
     return src[Math.floor(Math.random() * src.length)];
@@ -4716,70 +4736,113 @@
       Math.sqrt(1200000 / Math.max(1, innerWidth * innerHeight)));
     const W = cv.width = Math.max(1, Math.floor(innerWidth * dpr));
     const H = cv.height = Math.max(1, Math.floor(innerHeight * dpr));
-    const cols = ['#ff3b6b', '#ffbe0b', '#25e07d', '#00d4ff', '#a855f7', '#ff6b35', '#ff66c4', '#facc15', '#ffffff'];
+    const cols = ['#25e07d', '#ffbe0b', '#ff3b6b', '#00d4ff', '#a855f7', '#ff6b35', '#ff66c4', '#fde047', '#ffffff'];
     const bits = [];
+    const hasSetTransform = typeof ctx.setTransform === 'function';
 
     for (let i = 0; i < 120; i++) {
       const cannon = i % 3; // 0: left popper, 1: right popper, 2: center fountain
-      const ribbon = i % 3 === 0;
+      const kind = i % 4;   // 0,1: streamer ribbon, 2: square confetti, 3: crisp glint
+      const spread = (Math.random() + Math.random() - 1); // bell-curve spread [-1..1]
+      const angle = cannon === 0
+        ? (-1.02 + spread * 0.44)      // ~ -58 deg (up-right)
+        : cannon === 1
+        ? (-Math.PI + 1.02 + spread * 0.44) // ~ -122 deg (up-left)
+        : (-Math.PI / 2 + spread * 0.66);   // ~ -90 deg (up-center)
+      const speed = (cannon === 2 ? (12 + Math.random() * 14) : (14 + Math.random() * 16)) * dpr;
       const x = cannon === 0
-        ? W * (0.18 + Math.random() * 0.16)
+        ? W * (0.12 + Math.random() * 0.12)
         : cannon === 1
-        ? W * (0.66 + Math.random() * 0.16)
-        : W * (0.36 + Math.random() * 0.28);
-      const vx = cannon === 0
-        ? (2.5 + Math.random() * 10.5) * dpr
-        : cannon === 1
-        ? (-2.5 - Math.random() * 10.5) * dpr
-        : (Math.random() - 0.5) * 14 * dpr;
+        ? W * (0.76 + Math.random() * 0.12)
+        : W * (0.42 + Math.random() * 0.16);
+      const y = H * (cannon === 2 ? 0.50 : 0.64);
+      const isRibbon = kind <= 1;
+      const isGlint = kind === 3;
+      const life = 135 + Math.random() * 75;
       bits.push({
         x,
-        y: H * (cannon === 2 ? 0.42 : 0.52),
-        vx,
-        vy: (-7.5 - Math.random() * 10.5) * dpr,
-        w: (ribbon ? (4 + Math.random() * 3) : (6 + Math.random() * 4)) * dpr,
-        h: (ribbon ? (12 + Math.random() * 7) : (6 + Math.random() * 5)) * dpr,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        w: (isRibbon ? (3.6 + Math.random() * 2.6) : isGlint ? (3 + Math.random() * 2) : (5.5 + Math.random() * 3.5)) * dpr,
+        h: (isRibbon ? (11 + Math.random() * 7) : isGlint ? (3 + Math.random() * 2) : (5.5 + Math.random() * 3.5)) * dpr,
         rot: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.26,
+        vr: (Math.random() - 0.5) * 0.16,
         flip: Math.random() * Math.PI * 2,
-        vflip: 0.12 + Math.random() * 0.18,
+        vflip: 0.08 + Math.random() * 0.12,
+        wobble: Math.random() * Math.PI * 2,
+        vwobble: 0.045 + Math.random() * 0.05,
+        wobbleAmp: (0.7 + Math.random() * 1.15) * dpr,
+        vyMax: (2.6 + Math.random() * 1.9) * dpr,
+        age: 0,
+        life,
         col: cols[i % cols.length]
       });
     }
-    const grav = 0.24;
+    const grav = 0.21;
 
     let rafc = 0, prev = performance.now();
-    confettiStop = () => { cancelAnimationFrame(rafc); ctx.clearRect(0, 0, W, H); };
+    confettiStop = () => {
+      cancelAnimationFrame(rafc);
+      if (hasSetTransform) ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, W, H);
+    };
     (function frame(now) {
       if (document.hidden) { confettiStop(); return; }
-      const dt = Math.min((now - prev) / 16.67, 3);
+      const dt = Math.max(0, Math.min((now - prev) / 16.67, 1.5));
       prev = now;
+      if (hasSetTransform) ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
       const gravStep = grav * dpr * dt;
-      const drag = Math.pow(0.988, dt);
-      const swayAmp = 0.9 * dpr;
-      const bottomLimit = H + 50 * dpr;
+      const fastDrag = Math.pow(0.938, dt);
+      const cruiseDrag = Math.pow(0.985, dt);
+      const riseDrag = Math.pow(0.955, dt);
+      const bottomLimit = H + 48 * dpr;
       let alive = 0;
       for (let i = 0; i < bits.length; i++) {
         const b = bits[i];
-        b.vy += gravStep;
-        b.vx *= drag;
+        b.age += dt;
+        const p = b.age / b.life;
+        if (p >= 1 || b.y >= bottomLimit) continue;
+        // Aerodynamic drag: explosive pop quickly slows into silky paper float
+        const dragX = b.age < 24 ? fastDrag : cruiseDrag;
+        b.vx *= dragX;
+        if (b.vy < 0) b.vy *= riseDrag;
+        b.vy = Math.min(b.vyMax, b.vy + gravStep);
         b.flip += b.vflip * dt;
-        b.x += (b.vx + Math.sin(b.flip) * swayAmp) * dt;
-        b.y += b.vy * dt;
-        b.rot += b.vr * dt;
-        if (b.y >= bottomLimit) continue;
+        b.wobble += b.vwobble * dt;
+        const flutter = Math.sin(b.wobble) * b.wobbleAmp;
+        const lift = Math.cos(b.flip) * 0.18 * dpr;
+        b.x += (b.vx + flutter) * dt;
+        b.y += (b.vy - (b.vy > 0 ? Math.abs(lift) : 0)) * dt;
+        b.rot += (b.vr + Math.cos(b.wobble) * 0.03) * dt;
         alive++;
-        const fw = b.w * (0.28 + 0.72 * Math.abs(Math.cos(b.flip)));
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(b.rot);
+        const alpha = p > 0.65 ? Math.max(0, (1 - p) / 0.35) : 1;
+        const smoothAlpha = alpha * alpha * (3 - 2 * alpha); // smoothstep fade-out
+        const scaleX = 0.22 + 0.78 * Math.abs(Math.cos(b.flip));
+        const fw = b.w * scaleX;
+        ctx.globalAlpha = smoothAlpha;
         ctx.fillStyle = b.col;
-        ctx.fillRect(-fw / 2, -b.h / 2, fw, b.h);
-        ctx.restore();
+        if (hasSetTransform) {
+          const c = Math.cos(b.rot), s = Math.sin(b.rot);
+          ctx.setTransform(c, s, -s, c, b.x, b.y);
+          ctx.fillRect(-fw / 2, -b.h / 2, fw, b.h);
+        } else {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+          ctx.fillRect(-fw / 2, -b.h / 2, fw, b.h);
+          ctx.restore();
+        }
       }
       if (alive) rafc = requestAnimationFrame(frame);
-      else ctx.clearRect(0, 0, W, H);
+      else {
+        if (hasSetTransform) ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, W, H);
+      }
     })(prev);
   }
 
@@ -5564,7 +5627,19 @@
       a: { audio: null, preview: '', slug: '' },
       b: { audio: null, preview: '', slug: '' }
     };
-    let duelAudioEpoch = 0, activeSlot = null, lastMouseCard = null, manualPausedSlot = null;
+    let duelAudioEpoch = 0, activeSlot = null, lastMouseCard = null, manualPausedSlot = null, failedHoverSlug = '';
+    let lastMouseX = -1, lastMouseY = -1;
+    const isPointInEl = (el, x, y) => {
+      if (!el || x < 0 || y < 0 || typeof el.getBoundingClientRect !== 'function') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    const detectHoveredDuelSlot = () => {
+      const cardB = $('#duelB'), cardA = $('#duelA');
+      if (cardB && ((typeof cardB.matches === 'function' && cardB.matches(':hover')) || isPointInEl(cardB, lastMouseX, lastMouseY))) return 'b';
+      if (cardA && ((typeof cardA.matches === 'function' && cardA.matches(':hover')) || isPointInEl(cardA, lastMouseX, lastMouseY))) return 'a';
+      return lastMouseCard;
+    };
     let hoverPlayEnabled = settings.hover;
     const syncHoverToggle = () => {
       const btn = $('#duelHoverToggle');
@@ -5659,6 +5734,7 @@
       duelEpoch++;
       lastMouseCard = null;
       manualPausedSlot = null;
+      failedHoverSlug = '';
       ds.busy = false;
       ds.over = false;
       ds.pendingNext = null;
@@ -5754,8 +5830,10 @@
         activeSlot = null;
         setPlayBtn(slot, 'idle');
         if (err && err.name === 'NotAllowedError') {
-          if (!isHover) $('#duelStatus').textContent = 'Browser paused audio — tap ▶ again to listen.';
+          if (isHover) failedHoverSlug = song.slug;
+          else $('#duelStatus').textContent = 'Browser paused audio — tap ▶ again to listen.';
         } else {
+          if (isHover) failedHoverSlug = song.slug;
           $('#duelStatus').textContent = 'Preview unavailable right now — you can still guess!';
         }
       }
@@ -5861,8 +5939,11 @@
       syncDuelTarget();
       $('#duelStatus').textContent = '';
       $('#duelStatus').className = 'status duel-status';
-      if (hoverPlayEnabled && lastMouseCard && !ds.over && !$('#duel').hidden && manualPausedSlot !== lastMouseCard) {
-        playDuelSlot(lastMouseCard, true);
+      failedHoverSlug = '';
+      const hovered = detectHoveredDuelSlot();
+      if (hovered) lastMouseCard = hovered;
+      if (hoverPlayEnabled && hovered && !ds.over && !$('#duel').hidden && manualPausedSlot !== hovered) {
+        playDuelSlot(hovered, true);
       }
     }
 
@@ -5989,6 +6070,7 @@
             const nextSeen = new Set(ds.seen);
             nextSeen.add(nextPreview.slug);
             ds.pendingNext = nextPreview;
+            resolve(nextPreview).catch(() => {});
             duelFreeRuns[ds.kind] = {
               kind: ds.kind,
               a: ds.b,
@@ -6103,6 +6185,7 @@
           ds.b = nextB;
           ds.seen.add(nextB.slug);
           ds.busy = false;
+          manualPausedSlot = null;
           saveDuelHubRun();
           renderDuelPair();
           if ($('#duelScore')) $('#duelScore').textContent = (settings.lang === 'es' ? 'Ronda ' : 'Round ') + (ds.hubPlayed + 1) + '/' + (ds.hubTotal || 5) + ' · ' + (ds.score * 20) + ' pts';
@@ -6127,6 +6210,7 @@
         ds.b = nextB;
         ds.seen.add(nextB.slug);
         ds.busy = false;
+        manualPausedSlot = null;
         saveDuelFreeRun();
         renderDuelPair();
       }, 900);
@@ -6328,18 +6412,35 @@
     };
     $('#duelPlayA').onclick = () => toggleDuelPreview('a');
     $('#duelPlayB').onclick = () => toggleDuelPreview('b');
+    if ($('#duel')) {
+      $('#duel').addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse') { lastMouseX = e.clientX; lastMouseY = e.clientY; }
+      }, { passive: true });
+    }
     for (const [slot, card] of [['a', $('#duelA')], ['b', $('#duelB')]]) {
       if (!card) continue;
-      card.addEventListener('pointerenter', (e) => {
+      const triggerHoverPlay = (e) => {
         if (e.pointerType !== 'mouse' || ds.over || $('#duel').hidden) return;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
         lastMouseCard = slot;
         if (!hoverPlayEnabled || manualPausedSlot === slot) return;
+        if (ds.busy || activeSlot === slot) return;
+        const curSong = slot === 'a' ? ds.a : ds.b;
+        if (curSong && failedHoverSlug && failedHoverSlug === curSong.slug) return;
         playDuelSlot(slot, true);
-      });
+      };
+      card.addEventListener('pointerenter', triggerHoverPlay);
+      card.addEventListener('pointermove', triggerHoverPlay, { passive: true });
       card.addEventListener('pointerleave', (e) => {
         if (e.pointerType !== 'mouse') return;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        // Ignore Chromium's spurious pointerleave fired when disabling a button inside the card under the cursor
+        if (ds.busy && isPointInEl(card, e.clientX, e.clientY)) return;
         if (lastMouseCard === slot) lastMouseCard = null;
         manualPausedSlot = null;
+        failedHoverSlug = '';
         if (hoverPlayEnabled && activeSlot === slot) {
           duelAudioEpoch++;
           activeSlot = null;

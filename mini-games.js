@@ -222,22 +222,30 @@
     const wrap = document.createElement('div');
     wrap.className = 'mg-sparks';
     wrap.setAttribute('aria-hidden', 'true');
-    const cols = ['#25e07d', '#58ffad', '#a7f3d0', '#fde047', '#38bdf8'];
-    for (let i = 0; i < 14; i++) {
-      const ang = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.28;
-      const dist = 42 + Math.random() * 68;
-      const dx = Math.round(Math.cos(ang) * dist);
-      const dy = Math.round(Math.sin(ang) * dist - 14);
+    const cols = ['#25e07d', '#58ffad', '#fde047', '#38bdf8', '#ff66c4', '#a7f3d0'];
+    const total = 20;
+    for (let i = 0; i < total; i++) {
+      const ang = (Math.PI * 2 * i) / total + (Math.random() - 0.5) * 0.24;
+      const dist = 48 + Math.random() * 76;
+      const dx1 = Math.round(Math.cos(ang) * dist * 0.74);
+      const dy1 = Math.round(Math.sin(ang) * dist * 0.74 - 22);
+      const dx2 = Math.round(Math.cos(ang) * dist * 1.12 + (Math.random() - 0.5) * 14);
+      const dy2 = Math.round(Math.sin(ang) * dist * 0.85 + 24 + Math.random() * 20);
+      const isRibbon = i % 2 === 0;
+      const rot = Math.round((Math.random() - 0.5) * 320);
       const sp = document.createElement('span');
-      sp.className = 'mg-spark';
-      sp.style.setProperty('--dx', dx + 'px');
-      sp.style.setProperty('--dy', dy + 'px');
+      sp.className = 'mg-spark' + (isRibbon ? ' is-ribbon' : '');
+      sp.style.setProperty('--dx1', dx1 + 'px');
+      sp.style.setProperty('--dy1', dy1 + 'px');
+      sp.style.setProperty('--dx2', dx2 + 'px');
+      sp.style.setProperty('--dy2', dy2 + 'px');
+      sp.style.setProperty('--r', rot + 'deg');
       sp.style.setProperty('--c', cols[i % cols.length]);
-      sp.style.animationDelay = Math.round(Math.random() * 70) + 'ms';
+      sp.style.animationDelay = Math.round(Math.random() * 55) + 'ms';
       wrap.appendChild(sp);
     }
     anchor.appendChild(wrap);
-    setTimeout(() => { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 820);
+    setTimeout(() => { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 1040);
   }
 
   function todayStr() {

@@ -42,6 +42,18 @@ test('hidden tabs stop drawing and scheduling confetti', () => {
   t.document.hidden=true; t.frame(16.67);
   assert.equal(t.draws(),before); assert.equal(t.pending.size,0);
 });
+test('confetti fades out smoothly and stops scheduling in finite time even with large frame gaps', () => {
+  const t = setup();
+  t.context.animate('first', 'win');
+  let now = 0, steps = 0;
+  while (t.pending.size && steps < 260) {
+    now += 16.67;
+    t.frame(now);
+    steps++;
+  }
+  assert.equal(t.pending.size, 0, 'confetti must self-terminate smoothly via life fade-out');
+  assert.ok(steps >= 80 && steps <= 240, `expected smooth 1.3s–4s lifecycle, finished in ${steps} frames`);
+});
 
 test('audio clock writes only when its displayed tenth changes', () => {
   const app = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
