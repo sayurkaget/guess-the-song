@@ -79,6 +79,8 @@ test('Wave 51 Music Duel Hover Play switch is wired in HTML, CSS, and persisted 
   assert.match(app, /hover:\s*'tl:duel:hoverPlay'/);
   assert.match(app, /if \(!hoverPlayEnabled \|\| manualPausedSlot === slot\) return;/);
   assert.match(app, /if \(hoverPlayEnabled && activeSlot === slot\)/);
+  assert.match(html, /id="agResultTiles"/);
+  assert.match(app, /AD\.compare\(ag\.target, ag\.target\)/);
 });
 
 test('Wave 53 fuzzy search handles typos & missing spaces accurately on full songs.js catalog', () => {

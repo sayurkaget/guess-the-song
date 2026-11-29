@@ -6844,6 +6844,16 @@
           $('#agTopSongLabel').textContent = ag.target.topSong
             ? (I18N ? tr('agTopHit', { title: ag.target.topSong.title, country: ag.target.country, genre: ag.target.genre }) : (ag.target.topSong.title + ' · ' + ag.target.country + ' · ' + ag.target.genre))
             : (ag.target.country + ' · ' + ag.target.genre);
+          const resTiles = $('#agResultTiles');
+          if (resTiles) {
+            const answerTiles = AD.compare(ag.target, ag.target);
+            resTiles.innerHTML = answerTiles.map((t) =>
+              '<div class="sp-tile ag-rev-tile' + (ag.won ? ' exact' : '') + '">' +
+                '<small>' + esc(I18N ? tr('clue_' + t.key) : t.label) + '</small>' +
+                '<b>' + esc(t.value) + '</b>' +
+              '</div>'
+            ).join('');
+          }
           const noteEl = $('#agChallengeNote');
           if (noteEl) {
             if (ag.challenge) {

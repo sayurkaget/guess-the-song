@@ -1792,6 +1792,19 @@ body[data-diff="artist"]{--acc:#a855f7;--acc-l:#d8b4fe;--acc-rgb:168,85,247}
 }
 .ag-result-copy p{margin:0;font-size:.82rem;color:var(--dim)}
 .ag-challenge-note{color:#e9d5ff !important;font-weight:600}
+.ag-result-tiles{margin-top:.1rem}
+.ag-result-tiles .ag-rev-tile{
+  background:rgba(168,85,247,.12);
+  border-color:rgba(168,85,247,.32);
+}
+.ag-result-tiles .ag-rev-tile small{color:#d8b4fe}
+.ag-result-tiles .ag-rev-tile b{color:#fff}
+.ag-result-tiles .ag-rev-tile.exact{
+  background:rgba(37,224,125,.15);
+  border-color:rgba(37,224,125,.42);
+}
+.ag-result-tiles .ag-rev-tile.exact small{color:#8ef7bd}
+.ag-result-tiles .ag-rev-tile.exact b{color:#41f596}
 .ag-result-actions{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;width:100%;
   padding-top:.82rem;border-top:1px solid rgba(255,255,255,.08);
