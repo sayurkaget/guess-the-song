@@ -477,7 +477,7 @@ test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backf
   const Data = ctx.window.TUNEUP_DAILY_HUB_DATA;
   const songs = loadBrowserGlobal('songs.js', 'SONGS');
   const trackIds = new Set(songs.map((s) => String(s[7] || '')));
-  assert.ok(Array.isArray(Data.finishBank) && Data.finishBank.length >= 80, `finishBank expected >= 80 songs, got ${Data.finishBank && Data.finishBank.length}`);
+  assert.ok(Array.isArray(Data.finishBank) && Data.finishBank.length >= 150, `finishBank expected >= 150 songs, got ${Data.finishBank && Data.finishBank.length}`);
   const seenFinishIds = new Set();
   for (const row of Data.finishBank) {
     const [tid, title, artist, art, year, diff, startSec, lines] = row;
@@ -547,4 +547,12 @@ test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backf
   assert.match(mgJs, /id="mgFlSyncBtn"/, 'mini-games.js must render floating Sync pill button');
   assert.match(mgJs, /bodyEl\.querySelector\('#volDock'\)/, 'renderFinishStage must rescue #volDock before replacing #mgBody');
   assert.match(layoutCss, /\.mg-fl-sync-btn\.is-visible/, 'layout.css must style visible Spotify Sync pill');
+
+  // Wave 158: Backup Clear/Paste UX, footer Finish the Lyric link, and desktop switcher wrap
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /id="backupClear"/, 'Settings backup must include one-tap Clear button');
+  assert.match(html, /id="backupPaste"/, 'Settings backup must include one-tap Paste button');
+  assert.match(html, /data-mode-link="finish"/, 'Footer nav must link to /finish-the-lyric');
+  assert.match(appJs, /#backupClear/, 'app.js must wire #backupClear handler');
+  assert.match(appJs, /#backupPaste/, 'app.js must wire #backupPaste handler');
 });

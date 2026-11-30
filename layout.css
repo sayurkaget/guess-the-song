@@ -2037,14 +2037,44 @@ body[data-diff="artist"]{--acc:#a855f7;--acc-l:#d8b4fe;--acc-rgb:168,85,247}
 }
 .set-h{margin:1.25rem 0 .3rem;font-family:'Cabinet Grotesk',var(--fs);font-size:1.05rem;font-weight:800;color:var(--ink)}
 .set-note{margin:0 0 .65rem;font-size:.8rem;line-height:1.5}
-.set-code{
-  display:block;width:100%;min-height:78px;padding:.62rem .75rem;border-radius:12px;resize:none;
-  background:rgba(5,16,11,.74);border:1px solid rgba(255,255,255,.14);color:var(--ink);
-  font:500 .74rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;outline:none;
+.set-code-wrap{
+  border-radius:12px;
+  background:rgba(5,16,11,.74);
+  border:1px solid rgba(255,255,255,.14);
+  overflow:hidden;
   transition:border-color .16s;
 }
+.set-code-wrap:focus-within{border-color:rgba(37,224,125,.55)}
+.set-code-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+  padding:.38rem .52rem .34rem .72rem;
+  background:rgba(255,255,255,.035);
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.set-code-lbl{
+  font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--dim);
+}
+.set-code-tools{display:inline-flex;align-items:center;gap:.34rem}
+.set-code-btn{
+  display:inline-flex;align-items:center;gap:.26rem;
+  min-height:26px;padding:.18rem .55rem;border-radius:999px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.06);
+  color:var(--ink);font:700 .72rem/1 var(--fs);cursor:pointer;
+  transition:background .14s,border-color .14s,color .14s,transform .12s;
+}
+.set-code-btn svg{width:12px;height:12px;flex:none}
+.set-code-btn:hover{background:rgba(37,224,125,.16);border-color:rgba(37,224,125,.42);color:#9bf8c6}
+.set-code-btn.is-clear:hover{background:rgba(255,107,114,.16);border-color:rgba(255,107,114,.42);color:#ffb0b4}
+.set-code-btn:active{transform:scale(.95)}
+.set-code-btn[hidden]{display:none}
+.set-code{
+  display:block;width:100%;min-height:74px;padding:.58rem .75rem;border-radius:0;resize:none;
+  background:transparent;border:0;color:var(--ink);
+  font:500 .74rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;outline:none;
+}
 .set-code::placeholder{color:var(--dimmer);font-family:var(--fs);font-size:.82rem}
-.set-code:focus{border-color:rgba(37,224,125,.55)}
 .set-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
 .set-actions .btn{min-height:44px;padding:.55rem .6rem;font-size:.82rem;white-space:normal;line-height:1.2}
 .set-actions .btn.is-armed{background:#25e07d;color:#042312;border-color:#52ffaa}
@@ -2737,7 +2767,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   padding-bottom:1.6rem;
 }
 .wrap:has(#miniGame:not([hidden])){
-  max-width:596px;
+  max-width:648px;
   padding-top:clamp(1rem,3vh,1.65rem);
   padding-bottom:1.6rem;
 }
@@ -4800,7 +4830,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
 @media(hover:none),(pointer:coarse){.mg-kbd{display:none}}
 /* Quick Switcher Bar Above Free-Play Mini-Games */
 .mg-switcher{
-  display:flex;align-items:center;gap:.24rem;
+  display:flex;align-items:center;gap:.2rem;
   width:100%;margin:0 0 .7rem;padding:2px 0;
   overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
 }
@@ -4808,11 +4838,15 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
 .mg-switcher[hidden]{display:none !important}
 .mg-sw-pill{
   flex:1 0 auto;
-  display:inline-flex;align-items:center;justify-content:center;gap:.24rem;
-  min-height:32px;padding:.28rem .44rem;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;gap:.22rem;
+  min-height:32px;padding:.28rem .4rem;border-radius:999px;
   background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
-  color:var(--dim);font:inherit;font-size:.69rem;font-weight:700;white-space:nowrap;cursor:pointer;
+  color:var(--dim);font:inherit;font-size:.675rem;font-weight:700;white-space:nowrap;cursor:pointer;
   transition:background .15s,border-color .15s,color .15s,transform .12s;
+}
+@media(min-width:640px){
+  .mg-switcher{flex-wrap:wrap;justify-content:center;overflow-x:visible}
+  .mg-sw-pill{flex:1 1 auto}
 }
 .mg-sw-pill svg{width:13px;height:13px;flex:none;color:var(--rc,var(--acc));opacity:.85}
 .mg-sw-pill:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:var(--ink)}

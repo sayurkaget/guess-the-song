@@ -5222,6 +5222,12 @@
     elMsg.className = 'set-msg' + (kind ? ' ' + kind : '');
   }
 
+  function syncBackupClearBtn() {
+    const ta = $('#backupCode');
+    const clearBtn = $('#backupClear');
+    if (clearBtn) clearBtn.hidden = !ta || !String(ta.value || '').trim();
+  }
+
   function refreshBackupPreview() {
     const ta = $('#backupCode');
     const BK = window.TuneUpBackup;
@@ -5232,6 +5238,7 @@
     } catch (e) {
       ta.value = '';
     }
+    syncBackupClearBtn();
   }
 
   function reloadPersistedState() {
@@ -5367,7 +5374,45 @@
   if ($('#backupCode')) {
     $('#backupCode').addEventListener('input', () => {
       if (restoreArmedCode) disarmSettingsActions();
+      syncBackupClearBtn();
     });
+  }
+  if ($('#backupClear')) {
+    $('#backupClear').onclick = () => {
+      const ta = $('#backupCode');
+      if (!ta) return;
+      disarmSettingsActions();
+      ta.value = '';
+      syncBackupClearBtn();
+      setBackupMsg(I18N ? tr('msgBackupCleared') : 'Cleared — paste a backup code to restore.', 'ok');
+      try { ta.focus(); } catch (e) {}
+    };
+  }
+  if ($('#backupPaste')) {
+    $('#backupPaste').onclick = async () => {
+      const ta = $('#backupCode');
+      if (!ta) return;
+      disarmSettingsActions();
+      let pasted = '';
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+          pasted = String(await navigator.clipboard.readText() || '').trim();
+        }
+      } catch (e) {
+        pasted = '';
+      }
+      if (pasted) {
+        ta.value = pasted;
+        syncBackupClearBtn();
+        setBackupMsg(I18N ? tr('msgBackupPasted') : 'Code pasted — tap "Restore from code" to apply.', 'ok');
+        try { ta.focus(); } catch (e) {}
+      } else {
+        ta.value = '';
+        syncBackupClearBtn();
+        setBackupMsg(I18N ? tr('msgBackupPasteManual') : 'Box cleared — press Ctrl+V or long-press to paste your code.', 'ok');
+        try { ta.focus(); } catch (e) {}
+      }
+    };
   }
   if ($('#backupCopy')) {
     $('#backupCopy').onclick = async () => {
@@ -5383,6 +5428,7 @@
       }
       const code = BK.encode(entries);
       if ($('#backupCode')) $('#backupCode').value = code;
+      syncBackupClearBtn();
       let copied = false;
       try {
         await navigator.clipboard.writeText(code);
@@ -5449,6 +5495,7 @@
       disarmSettingsActions();
       reloadPersistedState();
       if ($('#backupCode')) $('#backupCode').value = '';
+      syncBackupClearBtn();
       setBackupMsg('All TuneUp data on this device has been erased.', 'ok');
       toast(I18N ? tr('toastAllReset') : 'All data reset');
     };

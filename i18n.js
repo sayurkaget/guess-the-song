@@ -186,6 +186,12 @@
       toastAnimOff: 'Animations off',
       setBackupTitle: 'Backup & transfer',
       setBackupNote: 'No account needed. Copy your code, then paste it on another browser or device to bring over your stats, streaks, and Daily history.',
+      setBackupCodeLbl: 'Backup code',
+      backupPaste: 'Paste',
+      backupClear: 'Clear',
+      msgBackupCleared: 'Cleared — paste a backup code to restore.',
+      msgBackupPasted: 'Code pasted — tap "Restore from code" to apply.',
+      msgBackupPasteManual: 'Box cleared — press Ctrl+V or long-press to paste your code.',
       setBackupPh: 'Your backup code appears here — or paste a code to restore',
       backupCopy: 'Copy backup code',
       backupRestore: 'Restore from code',
@@ -381,7 +387,7 @@
       faqQ1: 'Do I need an account?',
       faqA1: 'No sign-up is needed. Open the game on your phone or computer and pick a mode, or paste any public Spotify, Apple Music, or YouTube playlist link to play your own tracks.',
       faqQ2: 'What can I replay?',
-      faqA2: 'Classic, Custom Artist, Playlists, Music Duel, and Artist Detective can be played as often as you like. The Daily song is available once per day, with five attempts.',
+      faqA2: 'Classic, Custom Artist, Playlists, Music Duel, Artist Detective, and all 6 mini-games (Cover Pixel, MV Frame, Hair Peek, Fact or Cap, Lyric Guess, Finish the Lyric) can be played as often as you like. The Daily Challenge resets once per day.',
       faqQ3: 'When is the next Daily?',
       faqA3: 'Every day at 00:00 UTC worldwide, so everyone gets the same Daily at the exact same moment. Consecutive Daily completions build your streak; a missed day resets it.',
       faqQ4: 'Can I challenge a friend?',
@@ -718,6 +724,12 @@
       toastAnimOff: 'Animaciones desactivadas',
       setBackupTitle: 'Respaldo y transferencia',
       setBackupNote: 'Sin cuenta. Copia tu código y pégalo en otro navegador o dispositivo para trasladar tus estadísticas, rachas e historial diario.',
+      setBackupCodeLbl: 'Código de respaldo',
+      backupPaste: 'Pegar',
+      backupClear: 'Limpiar',
+      msgBackupCleared: 'Campo limpio — pega un código de respaldo para restaurar.',
+      msgBackupPasted: 'Código pegado — toca "Restaurar código" para aplicar.',
+      msgBackupPasteManual: 'Campo limpio — pulsa Ctrl+V o mantén pulsado para pegar tu código.',
       setBackupPh: 'Tu código de respaldo aparece aquí — o pega uno para restaurar',
       backupCopy: 'Copiar código',
       backupRestore: 'Restaurar código',
@@ -913,7 +925,7 @@
       faqQ1: '¿Necesito una cuenta?',
       faqA1: 'No hace falta registrarse. Abre el juego en tu celular o computadora y elige un modo, o pega el enlace de cualquier playlist pública de Spotify, Apple Music o YouTube para jugar con tus canciones.',
       faqQ2: '¿Qué puedo volver a jugar?',
-      faqA2: 'Clásico, Por Artista, Playlists, Duelo Musical, Detective de Artistas y los 5 minijuegos se pueden jugar todas las veces que quieras. El Desafío Diario se renueva una vez al día.',
+      faqA2: 'Clásico, Por Artista, Playlists, Duelo Musical, Detective de Artistas y los 6 minijuegos (Cover Pixel, MV Frame, Hair Peek, Dato o Mito, Adivina la Letra y Completa la Letra) se pueden jugar todas las veces que quieras. El Desafío Diario se renueva una vez al día.',
       faqQ3: '¿Cuándo sale el próximo Diario?',
       faqA3: 'Todos los días a las 00:00 UTC en todo el mundo, para que todos reciban el mismo Diario al mismo tiempo. Completar Diarios seguidos aumenta tu racha; un día perdido la reinicia.',
       faqQ4: '¿Puedo retar a un amigo?',
@@ -1217,6 +1229,9 @@
     setText($('#setAnimDesc'), 'setAnimDesc');
     setText($('#setBackupTitle'), 'setBackupTitle');
     setText($('#setBackupNote'), 'setBackupNote');
+    setText($('#setBackupCodeLbl'), 'setBackupCodeLbl');
+    setText($('#backupPaste'), 'backupPaste');
+    setText($('#backupClear'), 'backupClear');
     if ($('#backupCode')) $('#backupCode').placeholder = t('setBackupPh');
     setText($('#backupCopy'), 'backupCopy');
     if ($('#backupRestore') && !$('#backupRestore').classList.contains('is-armed')) {
@@ -1306,6 +1321,9 @@
     setText($('[data-mode-link="spotify"]'), 'modeLinkSpotify');
     setText($('[data-mode-link="duel"]'), 'modeLinkDuel');
     setText($('[data-mode-link="detective"]'), 'modeLinkDetective');
+    setText($('[data-mode-link="fact"]'), 'mgLblFact');
+    setText($('[data-mode-link="lyric"]'), 'mgLblLyric');
+    setText($('[data-mode-link="finish"]'), 'mgLblFinish');
     const langEn = $('[data-mode-link="lang-en"]');
     const langEs = $('[data-mode-link="lang-es"]');
     if (langEn) {

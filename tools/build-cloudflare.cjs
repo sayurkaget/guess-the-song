@@ -63,7 +63,7 @@ for (const file of buildOrder) {
     }
     if (file === 'analytics.js') contents = contents
       .replace(/location\.hostname === '[^']+'/, 'location.hostname === ' + JSON.stringify(site.hostname));
-    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v184-wave157-finish-spotify-sync'");
+    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v185-wave158-finish-150-backup-ux'");
     if (esbuild && MINIFY_CSS.has(file)) {
       contents = esbuild.transformSync(contents, { loader: 'css', minify: true, legalComments: 'none' }).code;
     } else if (esbuild && MINIFY_JS.has(file)) {
@@ -155,7 +155,7 @@ const SEO_PAGES = [
     description: "Spin today's free 3-game Daily Music Challenge in your browser. Play the same 3 random games as everyone else, score up to 300 pts, build streaks & browse past days.",
     imageAlt: 'TuneUp Daily Music Challenge — Spin 3 daily music games scored out of 300',
     aboutHeading: 'About Daily Challenge',
-    aboutP1: 'TuneUp Daily Challenge gives every player the same 3-game lineup each day — spun from Song Guess, Music Duel, Artist Detective, Cover Pixel, MV Frame, Hair Peek, Fact or Cap, and Lyric Guess. Earn up to 100 points per game for a /300 daily score.',
+    aboutP1: 'TuneUp Daily Challenge gives every player the same 3-game lineup each day — spun from Song Guess, Music Duel, Artist Detective, Cover Pixel, MV Frame, Hair Peek, Fact or Cap, Lyric Guess, and Finish the Lyric. Earn up to 100 points per game for a /300 daily score.',
     aboutP2: 'Resets daily at 00:00 UTC worldwide. Compare your /300 score against today’s community histogram, keep your daily streak alive, or replay past days anytime in the 28-day Archive.'
   },
   {
@@ -277,7 +277,7 @@ const SEO_PAGES = [
     imageAlt: 'TuneUp Finish the Lyric — Type missing words right when the song stops',
     aboutHeading: 'About Finish the Lyric',
     aboutP1: 'Finish the Lyric plays real hit songs with synchronized lyrics and cuts the music right before a missing word. Type the missing word to resume the song straight through the lyric and chain 3 blanks per round.',
-    aboutP2: 'Play unlimited free rounds across 100+ iconic hits, challenge friends on the exact same song, or spin Finish the Lyric in TuneUp’s Daily Challenge.'
+    aboutP2: 'Play unlimited free rounds across 150+ iconic hits, challenge friends on the exact same song, or spin Finish the Lyric in TuneUp’s Daily Challenge.'
   },
   {
     slug: 'es',
@@ -288,7 +288,7 @@ const SEO_PAGES = [
     imageAlt: 'TuneUp — Juego gratis de adivinar canciones con clips de 0,1 s, Quiz de Spotify, Duelo Musical y Detective de Artistas',
     aboutHeading: 'Sobre TuneUp — Juego Gratis de Adivinar Canciones',
     aboutP1: 'TuneUp es un juego musical gratis directo en el navegador de tu celular o computadora sin registro. Pon a prueba tu oído adivinando canciones con clips de 0,1 s a 15 s en el Desafío Diario, modo Clásico (33.700+ canciones), Por Artista y quizzes de playlists de Spotify, Apple Music y YouTube.',
-    aboutP2: 'Juega también Duelo Musical (compara streams de Spotify y año de lanzamiento), Detective de Artistas (descubre 530 artistas con 6 pistas) y 5 minijuegos: Cover Pixel, MV Frame, Hair Peek, Dato o Mito y Adivina la Letra.'
+    aboutP2: 'Juega también Duelo Musical (compara streams de Spotify y año de lanzamiento), Detective de Artistas (descubre 530 artistas con 6 pistas) y 6 minijuegos: Cover Pixel, MV Frame, Hair Peek, Dato o Mito, Adivina la Letra y Completa la Letra.'
   }
 ];
 
@@ -365,8 +365,14 @@ function localizeEsStaticHtml(html) {
     .replace('<p class="browser-note">Genre shortcuts include every era; era shortcuts include every genre. Combine both using the filters above.</p>', '<p class="browser-note">Los accesos de género incluyen todas las épocas; los de época incluyen todos los géneros. Combina ambos con los filtros de arriba.</p>')
     .replace('<h2 id="faqTitle">Good to know</h2>', '<h2 id="faqTitle">Información útil</h2>')
     .replace('>Daily Challenge</a>', '>Desafío Diario</a>')
+    .replace('>Classic</a>', '>Clásico</a>')
     .replace('>By Artist</a>', '>Por Artista</a>')
     .replace('>Playlist Quiz</a>', '>Quiz de Playlist</a>')
+    .replace('>Music Duel</a>', '>Duelo Musical</a>')
+    .replace('>Artist Detective</a>', '>Detective de Artistas</a>')
+    .replace('>Fact or Cap</a>', '>Dato o Mito</a>')
+    .replace('>Lyric Guess</a>', '>Adivina la Letra</a>')
+    .replace('>Finish the Lyric</a>', '>Completa la Letra</a>')
     .replace('<a href="/" hreflang="en" lang="en" data-mode-link="lang-en" aria-current="page">EN</a>', '<a href="/" hreflang="en" lang="en" data-mode-link="lang-en">EN</a>')
     .replace('<a href="/es" hreflang="es" lang="es" data-mode-link="lang-es">ES</a>', '<a href="/es" hreflang="es" lang="es" data-mode-link="lang-es" aria-current="page">ES</a>')
     .replace('Back to top <svg', 'Volver arriba <svg');
