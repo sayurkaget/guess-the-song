@@ -8,8 +8,9 @@
     { id: 'hair',   cat: 'visual', nameEn: 'Hair Peek',     nameEs: 'Hair Peek',          descEn: 'Guess musician from their hair', descEs: 'Adivina al músico por su peinado' },
     { id: 'mv',     cat: 'visual', nameEn: 'MV Frame',      nameEs: 'MV Frame',           descEn: 'Guess song from 3 MV frames',    descEs: 'Adivina la canción en 3 escenas' },
     { id: 'fact',   cat: 'trivia', nameEn: 'Fact or Cap',   nameEs: 'Dato o Mito',        descEn: '5 music facts or myths',         descEs: '5 datos o mitos musicales' },
-    { id: 'lyric',  cat: 'word',   nameEn: 'Lyric Guess',   nameEs: 'Adivina la Letra',   descEn: 'Name the song from 5 lines',     descEs: 'Adivina la canción en 5 versos' },
-    { id: 'artist', cat: 'deduce', nameEn: 'Artist Guess',  nameEs: 'Adivina el Artista', descEn: '6 clues to find the artist',     descEs: '6 pistas para hallar al artista' },
+    { id: 'lyric',  cat: 'word',   nameEn: 'Lyric Guess',      nameEs: 'Adivina la Letra',   descEn: 'Name the song from 5 lines',       descEs: 'Adivina la canción en 5 versos' },
+    { id: 'finish', cat: 'audio',  nameEn: 'Finish the Lyric', nameEs: 'Completa la Letra',  descEn: 'Fill 3 missing words as it stops', descEs: 'Completa 3 palabras al pausar' },
+    { id: 'artist', cat: 'deduce', nameEn: 'Artist Guess',     nameEs: 'Adivina el Artista', descEn: '6 clues to find the artist',       descEs: '6 pistas para hallar al artista' },
     { id: 'duel',   cat: 'trivia', nameEn: 'Music Duel',    nameEs: 'Duelo Musical',      descEn: '5 rounds: Streams or Year',      descEs: '5 rondas: Streams o Año' }
   ];
   const GAME_MAP = Object.create(null);

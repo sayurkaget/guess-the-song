@@ -63,7 +63,7 @@ for (const file of buildOrder) {
     }
     if (file === 'analytics.js') contents = contents
       .replace(/location\.hostname === '[^']+'/, 'location.hostname === ' + JSON.stringify(site.hostname));
-    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v177-wave150-global-utc-daily-reset'");
+    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v178-wave151-finish-the-lyric'");
     if (esbuild && MINIFY_CSS.has(file)) {
       contents = esbuild.transformSync(contents, { loader: 'css', minify: true, legalComments: 'none' }).code;
     } else if (esbuild && MINIFY_JS.has(file)) {
@@ -85,7 +85,7 @@ const escAttr = (s) => escHtml(s).replace(/"/g, '&quot;');
 
 const EN_FAQS = [
   ['Do I need an account?', 'No sign-up is needed. Open the game on your phone or computer and pick a mode, or paste any public Spotify, Apple Music, or YouTube playlist or album link to play your own tracks.'],
-  ['What can I replay?', 'Classic, Custom Artist, Spotify, Apple Music & YouTube Playlists, Music Duel, Artist Detective Endless, and all 5 mini-games (Cover Pixel, MV Frame, Hair Peek, Fact or Cap, Lyric Guess) can be played as often as you like. The Daily Challenge resets once per day.'],
+  ['What can I replay?', 'Classic, Custom Artist, Spotify, Apple Music & YouTube Playlists, Music Duel, Artist Detective Endless, and all 6 mini-games (Cover Pixel, MV Frame, Hair Peek, Fact or Cap, Lyric Guess, Finish the Lyric) can be played as often as you like. The Daily Challenge resets once per day.'],
   ['When is the next Daily?', 'Every day at 00:00 UTC worldwide, so everyone gets the same Daily at the exact same moment. Consecutive Daily completions build your streak; a missed day resets it.'],
   ['Can I challenge a friend?', 'Yes. After any song, 5-stage run, Music Duel, or Artist Detective round, tap Challenge your friend to copy a spoiler-free link with the exact same tracks or mystery artist.'],
   ['Where is my progress saved?', 'Your Daily progress, streaks, stats, and settings are saved in this browser. Open Settings -> Backup & transfer to copy a backup code and restore your progress on another browser or device.']
@@ -93,7 +93,7 @@ const EN_FAQS = [
 
 const ES_FAQS = [
   ['¿Necesito una cuenta?', 'No hace falta registrarse. Abre el juego en tu celular o computadora y elige un modo, o pega el enlace de cualquier playlist o álbum público de Spotify, Apple Music o YouTube para jugar con tus canciones.'],
-  ['¿Qué puedo volver a jugar?', 'Clásico, Por Artista, Playlists de Spotify/Apple/YouTube, Duelo Musical, Detective de Artistas Sin fin y los 5 minijuegos (Cover Pixel, MV Frame, Hair Peek, Dato o Mito, Adivina la Letra) se pueden jugar todas las veces que quieras. El Desafío Diario (3 juegos /300 puntos) se renueva una vez al día.'],
+  ['¿Qué puedo volver a jugar?', 'Clásico, Por Artista, Playlists de Spotify/Apple/YouTube, Duelo Musical, Detective de Artistas Sin fin y los 6 minijuegos (Cover Pixel, MV Frame, Hair Peek, Dato o Mito, Adivina la Letra, Completa la Letra) se pueden jugar todas las veces que quieras. El Desafío Diario (3 juegos /300 puntos) se renueva una vez al día.'],
   ['¿Cuándo sale el próximo Diario?', 'Todos los días a las 00:00 UTC en todo el mundo, para que todos reciban el mismo Diario al mismo tiempo. Completar Diarios seguidos aumenta tu racha; un día perdido la reinicia.'],
   ['¿Puedo retar a un amigo?', 'Sí. Al terminar cualquier canción, partida de 5 rondas, Duelo Musical, Detective de Artistas o minijuego, pulsa Retar a un amigo para copiar un enlace sin spoilers con exactamente las mismas canciones o artista.'],
   ['¿Dónde se guarda mi progreso?', 'Tu progreso diario, rachas, estadísticas, logros y ajustes se guardan en este navegador. Abre Ajustes -> Respaldo y transferencia para copiar un código y restaurarlo en otro navegador o dispositivo.']
@@ -269,6 +269,17 @@ const SEO_PAGES = [
     aboutP2: 'Play unlimited free rounds across 250+ songs or spin Lyric Guess in TuneUp’s Daily Challenge.'
   },
   {
+    slug: 'finish-the-lyric',
+    lang: 'en',
+    keepHreflang: false,
+    title: 'Finish the Lyric — Fill Missing Words When the Music Stops | TuneUp',
+    description: 'Listen to hit songs with synced karaoke lyrics — the music suddenly stops right before each missing word! Type 3 missing words per song as the track resumes seamlessly.',
+    imageAlt: 'TuneUp Finish the Lyric — Type missing words right when the song stops',
+    aboutHeading: 'About Finish the Lyric',
+    aboutP1: 'Finish the Lyric plays real hit songs with synchronized lyrics and cuts the music right before a missing word. Type the missing word to resume the song straight through the lyric and chain 3 blanks per round.',
+    aboutP2: 'Play unlimited free rounds across 100+ iconic hits, challenge friends on the exact same song, or spin Finish the Lyric in TuneUp’s Daily Challenge.'
+  },
+  {
     slug: 'es',
     lang: 'es',
     keepHreflang: true,
@@ -304,6 +315,9 @@ function localizeEsStaticHtml(html) {
     .replace('<span id="mgSubMv">Music video</span>', '<span id="mgSubMv">Videoclip</span>')
     .replace('<b id="mgLblFact">Fact or Cap</b>', '<b id="mgLblFact">Dato o Mito</b>')
     .replace('<b id="mgLblLyric">Lyric Guess</b>', '<b id="mgLblLyric">Adivina la Letra</b>')
+    .replace('<span id="mgSubLyric">5 lyric lines</span>', '<span id="mgSubLyric">5 versos</span>')
+    .replace('<b id="mgLblFinish">Finish the Lyric</b>', '<b id="mgLblFinish">Completa la Letra</b>')
+    .replace('<span id="mgSubFinish">Fill the blanks</span>', '<span id="mgSubFinish">Rellena el hueco</span>')
     .replace('<h2 id="dailyHeading">Daily Song</h2>', '<h2 id="dailyHeading">Canción del Día</h2>')
     .replace('<span class="daily-meta" id="dailySub">1 song · 5 tries</span>', '<span class="daily-meta" id="dailySub">1 canción · 5 intentos</span>')
     .replace('<h2 id="dailyArtistHeading">Daily Artist</h2>', '<h2 id="dailyArtistHeading">Artista del Día</h2>')

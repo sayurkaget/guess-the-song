@@ -17,8 +17,8 @@ function loadBrowserGlobal(relPath, key) {
   return ctx[key];
 }
 
-test('TuneUpDailyHub.planDay is deterministic, picks 3 distinct games from 8, and varies across days', () => {
-  assert.equal(Hub.GAMES.length, 8);
+test('TuneUpDailyHub.planDay is deterministic, picks 3 distinct games from 9, and varies across days', () => {
+  assert.equal(Hub.GAMES.length, 9);
   const a1 = Hub.planDay('2026-11-24');
   const a2 = Hub.planDay('2026-11-24');
   assert.deepEqual(a1, a2);
@@ -37,7 +37,7 @@ test('TuneUpDailyHub.planDay is deterministic, picks 3 distinct games from 8, an
     plan.forEach((s) => seenGames.add(s.gameId));
     seenCombos.add(plan.map((s) => s.gameId).join(','));
   }
-  assert.equal(seenGames.size, 8, 'All 8 music games should rotate into the Daily spin pool');
+  assert.equal(seenGames.size, 9, 'All 9 music games should rotate into the Daily spin pool');
   assert.ok(seenCombos.size >= 15, 'Daily combinations should stay varied across a month');
 });
 
@@ -349,7 +349,7 @@ test('Wave 99 files are wired in index.html, sw.js, and tools/build-cloudflare.c
   assert.doesNotMatch(lcss, /@keyframes mgCardWrong\{[^}]*translateX/);
   assert.match(html, /class="head-actions"[\s\S]*id="openStats"[\s\S]*id="openSettings"[\s\S]*id="streakPillBtn"/);
   assert.doesNotMatch(html, /id="mgCatTabs"/);
-  assert.match(lcss, /#lobby \.more-games-grid\{[^}]*repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(lcss, /#lobby \.more-games-grid\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(html, /id="moreGamesCard"[\s\S]*class="arcade-row"[\s\S]*id="openDuel"[\s\S]*id="openArtistGame"[\s\S]*class="more-games-grid"/);
   assert.match(lcss, /\.ag-guess-card\.is-new\.is-fx-clue-exact\{animation:spCardEnter/);
   assert.doesNotMatch(app, /triggerUiFx\(newestCard/);
@@ -472,4 +472,60 @@ test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backf
   assert.equal(UI.compareMiniChallenge(parsed, true, 2).cls, 'is-tie');
   assert.equal(UI.compareMiniChallenge(parsed, true, 4).cls, 'is-lose');
   assert.equal(UI.compareMiniChallenge(parsed, false, 5).cls, 'is-lose');
+
+  // Wave 151: Finish the Lyric bank integrity, word matcher, challenge compare, and badge
+  const Data = ctx.window.TUNEUP_DAILY_HUB_DATA;
+  const songs = loadBrowserGlobal('songs.js', 'SONGS');
+  const trackIds = new Set(songs.map((s) => String(s[7] || '')));
+  assert.ok(Array.isArray(Data.finishBank) && Data.finishBank.length >= 80, `finishBank expected >= 80 songs, got ${Data.finishBank && Data.finishBank.length}`);
+  const seenFinishIds = new Set();
+  for (const row of Data.finishBank) {
+    const [tid, title, artist, art, year, diff, startSec, lines] = row;
+    assert.ok(trackIds.has(String(tid)), `finishBank trackId ${tid} (${title}) must exist in songs.js`);
+    assert.ok(!seenFinishIds.has(String(tid)), `duplicate finishBank trackId ${tid}`);
+    seenFinishIds.add(String(tid));
+    assert.ok(title && artist && /^https:\/\//.test(art));
+    assert.ok(year >= 1950 && year <= 2030 && diff >= 1 && diff <= 3);
+    assert.ok(Number.isFinite(startSec) && startSec >= 0 && startSec <= 20);
+    assert.ok(Array.isArray(lines) && lines.length >= 3);
+    const blanks = lines.filter((ln) => Array.isArray(ln) && ln.length === 5);
+    assert.equal(blanks.length, 3, `finishBank ${title} must have exactly 3 blanks`);
+    const blankWords = new Set();
+    for (let i = 0; i < blanks.length; i++) {
+      const [lnStart, text, tokIdx, stopSec, word] = blanks[i];
+      const toks = String(text).split(/\s+/);
+      assert.ok(tokIdx >= 1 && tokIdx < toks.length, `invalid blank token index in ${title}`);
+      assert.ok(stopSec >= 3.0 && stopSec <= 27.5, `stopSec out of range in ${title}: ${stopSec}`);
+      assert.ok(lnStart <= stopSec + 0.5, `line start after stopSec in ${title}`);
+      if (i > 0) assert.ok(stopSec - blanks[i - 1][3] >= 3.0, `blanks too close in ${title}`);
+      assert.match(word, /^[a-z]{3,11}$/, `invalid blank word "${word}" in ${title}`);
+      assert.ok(!blankWords.has(word), `duplicate blank word "${word}" in ${title}`);
+      blankWords.add(word);
+    }
+  }
+
+  // Word matcher: exact, punctuation/case-insensitive, variant, typo on >=6 letters, strict on short words
+  assert.equal(UI.matchFinishWord('Amazing', 'amazing'), true);
+  assert.equal(UI.matchFinishWord('amzing', 'amazing'), true);
+  assert.equal(UI.matchFinishWord('lovin', 'loving'), true);
+  assert.equal(UI.matchFinishWord('tonite!', 'tonight'), true);
+  assert.equal(UI.matchFinishWord('dead', 'dead'), true);
+  assert.equal(UI.matchFinishWord('head', 'dead'), false);
+  assert.equal(UI.matchFinishWord('can', 'man'), false);
+
+  // Finish the Lyric friend challenge round-trip (higher words/3 wins)
+  const finTok = UI.encodeMiniChallenge({ gameId: 'finish', index: 0, key: String(Data.finishBank[0][0]), won: true, tries: 3 }); // 2/3 words
+  const finParsed = UI.parseMiniChallenge('#mg=' + finTok);
+  assert.equal(finParsed.gameId, 'finish');
+  assert.equal(UI.compareMiniChallenge(finParsed, true, 4).cls, 'is-win'); // 3/3 beats 2/3
+  assert.equal(UI.compareMiniChallenge(finParsed, true, 3).cls, 'is-tie'); // 2/3 ties 2/3
+  assert.equal(UI.compareMiniChallenge(finParsed, false, 2).cls, 'is-lose'); // 1/3 loses to 2/3
+
+  // Finish3 badge backfill check
+  const stFin = {
+    getItem: (k) => (mem.has('f:' + k) ? mem.get('f:' + k) : null),
+    setItem: (k, v) => mem.set('f:' + k, String(v))
+  };
+  const finAdded = Badges.syncFromStats(stFin, { mini: { finish3: 1 } });
+  assert.ok(finAdded.some((b) => b.id === 'finish3'));
 });

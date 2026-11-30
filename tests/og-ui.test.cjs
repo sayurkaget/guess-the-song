@@ -390,7 +390,7 @@ test('Wave 75 upgrades Badges to 16 Steam-style Achievements with SFX, adds in-a
   const i18n = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
   const Badges = require('../badges.js');
 
-  assert.equal(Badges.CATALOG.length, 24);
+  assert.equal(Badges.CATALOG.length, 25);
   assert.match(html, /data-tab="badges"[^>]*>[\s\S]*Achievements/);
   assert.match(html, /id="achToast"[\s\S]*id="achToastTitle"[\s\S]*id="achToastDesc"/);
   assert.match(html, /id="setAnim"[^>]*role="switch"/);

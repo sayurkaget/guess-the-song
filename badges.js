@@ -172,6 +172,13 @@
       desc: 'Guess the song from Line 1 in Lyric Guess',
       theme: 'blue',
       icon: 'lyric'
+    },
+    {
+      id: 'finish3',
+      name: 'Lyric Finisher',
+      desc: 'Fill all 3 missing words in Finish the Lyric',
+      theme: 'rose',
+      icon: 'mic'
     }
   ];
 
@@ -268,6 +275,7 @@
     if ((Number(mini.hair1) || 0) >= 1) earned.push('hair1');
     if (factBest >= 10) earned.push('fact10');
     if ((Number(mini.lyric1) || 0) >= 1) earned.push('lyric1');
+    if ((Number(mini.finish3) || 0) >= 1) earned.push('finish3');
 
     return earned.length ? unlock(storage, earned) : [];
   }

@@ -24,6 +24,8 @@
       mgSubFact: 'Music trivia',
       mgLblLyric: 'Lyric Guess',
       mgSubLyric: '5 lyric lines',
+      mgLblFinish: 'Finish the Lyric',
+      mgSubFinish: 'Fill the blanks',
       dailyArtistHeading: 'Daily Artist',
       dailyArtistSub: '1 artist · 10 tries',
       dailyWinStreakLbl: '{n}-win streak',
@@ -227,7 +229,7 @@
       statScopeDaily: 'Daily Challenge · all saved days',
       statScopeDuel: 'Music Duel · Spotify Streams & Release Year',
       statScopeArtist: 'Artist Detective · Top 530 roster',
-      statScopeMini: '5 free-play & Daily Hub mini-games',
+      statScopeMini: '6 free-play & Daily Hub mini-games',
       statScopeAllClassic: 'All Classic filters',
       // Custom Modal
       customTitle: 'Pick an artist',
@@ -452,6 +454,8 @@
       badge_fact10_desc: 'Reach a 10+ streak in Fact or Cap',
       badge_lyric1_name: 'Lyric Savant',
       badge_lyric1_desc: 'Guess the song from Line 1 in Lyric Guess',
+      badge_finish3_name: 'Lyric Finisher',
+      badge_finish3_desc: 'Fill all 3 missing words in Finish the Lyric',
       // Result verdicts, streaks & toasts
       verdict1: 'first listen',
       verdict2: 'nailed it',
@@ -552,6 +556,8 @@
       mgSubFact: 'Trivia musical',
       mgLblLyric: 'Adivina la Letra',
       mgSubLyric: '5 versos',
+      mgLblFinish: 'Completa la Letra',
+      mgSubFinish: 'Rellena el hueco',
       dailyArtistHeading: 'Artista del Día',
       dailyArtistSub: '1 artista · 10 intentos',
       dailyWinStreakLbl: 'Racha de {n} victorias',
@@ -755,7 +761,7 @@
       statScopeDaily: 'Desafío Diario · todos los días guardados',
       statScopeDuel: 'Duelo Musical · Streams de Spotify y Año',
       statScopeArtist: 'Detective de Artistas · Top 530',
-      statScopeMini: '5 minijuegos libres y del Desafío Diario',
+      statScopeMini: '6 minijuegos libres y del Desafío Diario',
       statScopeAllClassic: 'Todos los filtros Clásico',
       // Custom Modal
       customTitle: 'Elegir artista',
@@ -980,6 +986,8 @@
       badge_fact10_desc: 'Alcanza una racha de 10+ en Dato o Mito',
       badge_lyric1_name: 'Sabio de Letras',
       badge_lyric1_desc: 'Adivina la canción con el 1er verso en Adivina la Letra',
+      badge_finish3_name: 'Maestro de Letras',
+      badge_finish3_desc: 'Completa las 3 palabras en Completa la Letra',
       // Result verdicts, streaks & toasts
       verdict1: 'a la primera',
       verdict2: 'clavado',
@@ -1150,6 +1158,8 @@
     setText($('#mgSubFact'), 'mgSubFact');
     setText($('#mgLblLyric'), 'mgLblLyric');
     setText($('#mgSubLyric'), 'mgSubLyric');
+    setText($('#mgLblFinish'), 'mgLblFinish');
+    setText($('#mgSubFinish'), 'mgSubFinish');
     setText($('#classicHeading'), 'classicHeading');
     if (!$('#classicSpotifyPanel') || $('#classicSpotifyPanel').hidden) {
       setText($('.classic-title-group .mode-pill'), 'stages5');

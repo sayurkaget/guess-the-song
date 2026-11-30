@@ -21,7 +21,7 @@ function makeStorage(initial = {}) {
 
 test('TuneUpBadges unlocks idempotently, backfills from stats, and round-trips through TuneUpBackup', () => {
   const st = makeStorage();
-  assert.equal(Badges.CATALOG.length, 24);
+  assert.equal(Badges.CATALOG.length, 25);
   assert.equal(Badges.summary(st).unlocked, 0);
 
   const first = Badges.unlock(st, ['sniper', 'unknown-id']);
@@ -42,14 +42,14 @@ test('TuneUpBadges unlocks idempotently, backfills from stats, and round-trips t
     dailyHub: { played: 3, bestScore: 300, bestStreak: 3 },
     duel: { runs: 2, best: 21 },
     artist: { played: 3, dailyBest: 3, dist: [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0] },
-    mini: { factBest: 12, cover1: 1, mv1: 1, hair1: 1, lyric1: 1 }
+    mini: { factBest: 12, cover1: 1, mv1: 1, hair1: 1, lyric1: 1, finish3: 1 }
   });
-  assert.equal(backfilled.length, 21);
-  assert.equal(Badges.summary(st).unlocked, 22);
+  assert.equal(backfilled.length, 22);
+  assert.equal(Badges.summary(st).unlocked, 23);
 
   // Event-driven achievements unlock cleanly too
   assert.equal(Badges.unlock(st, ['impossible', 'playlist']).length, 2);
-  assert.equal(Badges.summary(st).unlocked, 24);
+  assert.equal(Badges.summary(st).unlocked, 25);
 
   // tl:badges is automatically included in TuneUpBackup transfer & cleared on reset
   const code = Backup.encode(Backup.collect(st));
@@ -59,7 +59,7 @@ test('TuneUpBadges unlocks idempotently, backfills from stats, and round-trips t
 
   const st2 = makeStorage();
   Backup.restore(st2, decoded.entries);
-  assert.equal(Badges.summary(st2).unlocked, 24);
+  assert.equal(Badges.summary(st2).unlocked, 25);
 
   Backup.clear(st2);
   assert.equal(Badges.summary(st2).unlocked, 0);

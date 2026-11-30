@@ -1,4 +1,4 @@
-/* TuneUp Daily Spin Hub & 5 Pure-Music Mini-Games (Cover Pixel, MV Frame, Hair Peek, Music Fact or Cap, Lyric Guess). */
+/* TuneUp Daily Spin Hub & 6 Pure-Music Mini-Games (Cover Pixel, MV Frame, Hair Peek, Music Fact or Cap, Lyric Guess, Finish the Lyric). */
 (function () {
   'use strict';
 
@@ -22,6 +22,7 @@
     mv: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m10 9.5 5 2.5-5 2.5v-5Z" fill="currentColor"/></svg>',
     fact: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.8 4.8 13.4h6.4L10.4 21.2 19.2 10.6h-6.4L13 2.8Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
     lyric: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15M4.5 11.5h11M4.5 16.5h13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18.5" cy="16.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+    finish: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v3.5M8.5 20.5h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
     artist: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.85 5.8 6.4.93-4.62 4.5 1.09 6.37L12 17.2 6.28 20.2l1.09-6.37-4.62-4.5 6.4-.93L12 2.6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     duel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5 19.5 9.5M19.5 4.5l-5 5M4.5 14.5l5 5M4.5 19.5l5-5M7 12h10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>'
   };
@@ -61,7 +62,8 @@
     artist: '#a855f7',
     hair:   '#a855f7',
     fact:   '#f08a3c',
-    lyric:  '#3db6f5'
+    lyric:  '#3db6f5',
+    finish: '#f45b9a'
   };
   function gameColor(id) {
     return GAME_COLORS[id] || '#25e07d';
@@ -284,6 +286,23 @@
   function playFxCorrect() { haptic(14); playFxTone([523.25, 783.99], 0.22, 'sine', 0.1, 0.065); }
   function playFxNear()    { haptic([10, 22, 10]); playFxTone([440, 554.37], 0.18, 'triangle', 0.085, 0.06); }
   function playFxWrong()   { haptic([28, 22, 28]); playFxTone([220, 164.81], 0.17, 'triangle', 0.095, 0.075); }
+  function playFxTapeStop() {
+    haptic(12);
+    const ctx = getSpinAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(290, now);
+      o.frequency.exponentialRampToValueAtTime(62, now + 0.12);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.09, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.145);
+    } catch {}
+  }
 
   function isAnimOn() {
     return !(bridge && bridge.isAnimOn && !bridge.isAnimOn());
@@ -1198,14 +1217,15 @@
   }
 
   const GAME_ROUTES = {
-    cover: { slug: 'cover-pixel', titleEn: 'Cover Pixel — TuneUp',       titleEs: 'Cover Pixel — TuneUp' },
-    mv:    { slug: 'mv-frame',    titleEn: 'MV Frame — TuneUp',          titleEs: 'MV Frame — TuneUp' },
-    hair:  { slug: 'hair-peek',   titleEn: 'Hair Peek — TuneUp',         titleEs: 'Hair Peek — TuneUp' },
-    fact:  { slug: 'fact-or-cap', titleEn: 'Music Fact or Cap — TuneUp', titleEs: 'Dato o Mito Musical — TuneUp' },
-    lyric: { slug: 'lyric-guess', titleEn: 'Lyric Guess — TuneUp',       titleEs: 'Adivina la Letra — TuneUp' }
+    cover:  { slug: 'cover-pixel',      titleEn: 'Cover Pixel — TuneUp',       titleEs: 'Cover Pixel — TuneUp' },
+    mv:     { slug: 'mv-frame',         titleEn: 'MV Frame — TuneUp',          titleEs: 'MV Frame — TuneUp' },
+    hair:   { slug: 'hair-peek',        titleEn: 'Hair Peek — TuneUp',         titleEs: 'Hair Peek — TuneUp' },
+    fact:   { slug: 'fact-or-cap',      titleEn: 'Music Fact or Cap — TuneUp', titleEs: 'Dato o Mito Musical — TuneUp' },
+    lyric:  { slug: 'lyric-guess',      titleEn: 'Lyric Guess — TuneUp',       titleEs: 'Adivina la Letra — TuneUp' },
+    finish: { slug: 'finish-the-lyric', titleEn: 'Finish the Lyric — TuneUp',  titleEs: 'Completa la Letra — TuneUp' }
   };
 
-  const recentFreeIds = { cover: [], mv: [], hair: [], lyric: [] };
+  const recentFreeIds = { cover: [], mv: [], hair: [], lyric: [], finish: [] };
   function pickFreeUnseen(pool, gameId, seed, idFn) {
     if (!pool || !pool.length) return null;
     const recent = recentFreeIds[gameId] || [];
@@ -1275,7 +1295,7 @@
   }
 
   /* ================= Spoiler-Free Mini-Game Friend Challenges (#mg=...) ================= */
-  const CHALLENGEABLE_GAMES = new Set(['cover', 'mv', 'hair', 'lyric']);
+  const CHALLENGEABLE_GAMES = new Set(['cover', 'mv', 'hair', 'lyric', 'finish']);
   function fnvHex(str) {
     let h = 2166136261;
     const s = String(str || '');
@@ -1331,6 +1351,7 @@
     else if (ch.gameId === 'mv') { list = d.mvBank || []; keyOf = (r) => r[2]; }
     else if (ch.gameId === 'hair') { list = d.hairBank || []; keyOf = (p) => p[0]; }
     else if (ch.gameId === 'lyric') { list = d.lyricBank || []; keyOf = (r) => String(r[0]); }
+    else if (ch.gameId === 'finish') { list = d.finishBank || []; keyOf = (r) => String(r[0]); }
     if (!list || !list.length) return null;
     if (ch.index < list.length && fnvHex(keyOf(list[ch.index])) === ch.hash) {
       return { item: list[ch.index], index: ch.index };
@@ -1342,6 +1363,17 @@
   }
   function compareMiniChallenge(ch, myWon, myTries) {
     if (!ch) return null;
+    if (ch.gameId === 'finish') {
+      const myHits = Math.max(0, Math.min(3, (Number(myTries) || 1) - 1));
+      const frHits = Math.max(0, Math.min(3, (Number(ch.tries) || 1) - 1));
+      if (myHits > frHits) {
+        return { cls: 'is-win', text: t(`You beat your friend! (${myHits}/3 vs ${frHits}/3)`, `¡Venciste a tu amigo! (${myHits}/3 vs ${frHits}/3)`) };
+      }
+      if (myHits < frHits) {
+        return { cls: 'is-lose', text: t(`Friend edged you out (${frHits}/3 vs ${myHits}/3)`, `Tu amigo ganó (${frHits}/3 vs ${myHits}/3)`) };
+      }
+      return { cls: 'is-tie', text: t(`Tied with your friend! (${myHits}/3)`, `¡Empate con tu amigo! (${myHits}/3)`) };
+    }
     if (myWon && !ch.won) {
       return { cls: 'is-win', text: t(`You beat your friend! (${myTries}/5 vs Miss)`, `¡Venciste a tu amigo! (${myTries}/5 vs Fallo)`) };
     }
@@ -1407,7 +1439,9 @@
       bar.innerHTML = '';
       return;
     }
-    const msg = challenge.won
+    const msg = challenge.gameId === 'finish'
+      ? t(`Friend challenge · Beat ${Math.max(0, Math.min(3, (challenge.tries || 1) - 1))}/3 words!`, `Reto de amigo · ¡Supera ${Math.max(0, Math.min(3, (challenge.tries || 1) - 1))}/3 palabras!`)
+      : challenge.won
       ? t(`Friend challenge · Beat ${challenge.tries}/5!`, `Reto de amigo · ¡Supera ${challenge.tries}/5!`)
       : t('Friend challenge · Stumped your friend — can you get it?', 'Reto de amigo · No pudo acertar — ¿tú puedes?');
     bar.innerHTML = `${ICONS.duel}<span>${esc(msg)}</span>`;
@@ -1451,7 +1485,7 @@
     pill.hidden = false;
   }
 
-  const SWITCHER_IDS = ['cover', 'mv', 'hair', 'fact', 'lyric'];
+  const SWITCHER_IDS = ['cover', 'mv', 'hair', 'fact', 'lyric', 'finish'];
   function renderMiniSwitcher(activeId, dailySlot) {
     const nav = $('#mgSwitcher');
     if (!nav) return;
@@ -1466,6 +1500,10 @@
       `</button>`;
     }).join('');
     nav.hidden = false;
+    const activePill = nav.querySelector && nav.querySelector('.mg-sw-pill.is-active');
+    if (activePill && typeof activePill.scrollIntoView === 'function') {
+      try { activePill.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch {}
+    }
     nav.onclick = (e) => {
       const b = e.target.closest('button[data-sw]');
       if (!b) return;
@@ -1514,7 +1552,10 @@
     renderMiniSwitcher(gameId, dailySlot);
     renderMiniChallengeBar(challenge);
     const icoEl = $('#mgTitleIco');
-    if (icoEl) icoEl.innerHTML = ICONS[gameId] || '';
+    if (icoEl) {
+      icoEl.innerHTML = ICONS[gameId] || '';
+      if (icoEl.style && typeof icoEl.style.setProperty === 'function') icoEl.style.setProperty('--rc', gameColor(gameId));
+    }
     const titleEl = $('#mgGameTitle');
     if (titleEl) titleEl.textContent = gameLabel(gameId);
     const rightEl = $('#mgHeadRight');
@@ -1544,6 +1585,7 @@
     else if (gameId === 'hair') initHairPeek(seed, dailySlot, challenge, saved);
     else if (gameId === 'fact') initFactOrCap(seed, dailySlot, saved);
     else if (gameId === 'lyric') initLyricGuess(seed, dailySlot, challenge, saved);
+    else if (gameId === 'finish') initFinishLyric(seed, dailySlot, challenge, saved);
 
     scrollTopReset();
   }
@@ -1676,9 +1718,9 @@
     rightEl.innerHTML = `<div class="mg-pips" aria-label="${esc(t('Attempts', 'Intentos'))}">${pips.join('')}</div>`;
   }
 
-  function renderMiniReveal({ won, score, title, subtitle, art, trackId, ytId, lyricStart, dailySlot, gameId, shortSummary, detail, freeKicker }) {
+  function renderMiniReveal({ won, score, title, subtitle, art, trackId, ytId, lyricStart, dailySlot, gameId, shortSummary, detail, freeKicker, keepAudio }) {
     const isArchDaily = Boolean(dailySlot && dailySlot.isArchive);
-    if (!isArchDaily && gameId && (gameId === 'cover' || gameId === 'mv' || gameId === 'hair' || gameId === 'fact' || gameId === 'lyric')) {
+    if (!isArchDaily && gameId && (gameId === 'cover' || gameId === 'mv' || gameId === 'hair' || gameId === 'fact' || gameId === 'lyric' || gameId === 'finish')) {
       recordMgStat((s) => {
         if (!s.games || typeof s.games !== 'object') s.games = {};
         const g = s.games[gameId] || { played: 0, won: 0, streak: 0, best: 0 };
@@ -1818,7 +1860,14 @@
       if (bridge.dockMiniVolume) bridge.dockMiniVolume();
       const ytWrap = $('#mgYtWrap');
       const ytHost = $('#mgYtHost');
-      if (useYt && ytWrap && ytHost) {
+      if (keepAudio && trackId && artEl && bridge.playTrackPreview) {
+        artEl.dataset.playing = '1';
+        const toggle = () => bridge.playTrackPreview(trackId, artEl, { auto: false });
+        artEl.onclick = toggle;
+        artEl.onkeydown = (e) => {
+          if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); toggle(); }
+        };
+      } else if (useYt && ytWrap && ytHost) {
         const handleYtFallback = () => {
           ytWrap.hidden = true;
           bindPreviewArt(true);
@@ -1852,7 +1901,14 @@
         const url = `${location.origin}/${r ? r.slug : ''}#mg=${tok}`;
         const gName = gameLabel(gameId);
         const triesN = st.tries || 5;
-        const msg = won
+        const msg = gameId === 'finish'
+          ? (() => {
+              const hits = Math.max(0, Math.min(3, triesN - 1));
+              return isEs()
+                ? `¿Puedes superar mis ${hits}/3 palabras en TuneUp ${gName}?\n${url}`
+                : `Can you beat my ${hits}/3 words in TuneUp ${gName}?\n${url}`;
+            })()
+          : won
           ? (isEs() ? `¿Puedes superar mi ${triesN}/5 en TuneUp ${gName}?\n${url}` : `Can you beat my ${triesN}/5 in TuneUp ${gName}?\n${url}`)
           : (isEs() ? `Este TuneUp ${gName} me ganó — ¿puedes adivinarlo?\n${url}` : `This TuneUp ${gName} stumped me — can you get it?\n${url}`);
         if (bridge && bridge.copyText) bridge.copyText(msg, 'mini_challenge_copy', t('Challenge link copied!', '¡Enlace de reto copiado!'));
@@ -2754,6 +2810,473 @@
     }
   }
 
+  /* ================= GAME 6: FINISH THE LYRIC (AUDIO STOP + FILL 3 BLANKS) ================= */
+  const FINISH_VARIANTS = {
+    lovin: 'loving', loving: 'lovin',
+    runnin: 'running', running: 'runnin',
+    fallin: 'falling', falling: 'fallin',
+    nothin: 'nothing', nothing: 'nothin',
+    cryin: 'crying', crying: 'cryin',
+    dyin: 'dying', dying: 'dyin',
+    tryin: 'trying', trying: 'tryin',
+    walkin: 'walking', walking: 'walkin',
+    talkin: 'talking', talking: 'talkin',
+    lookin: 'looking', looking: 'lookin',
+    feelin: 'feeling', feeling: 'feelin',
+    dreamin: 'dreaming', dreaming: 'dreamin',
+    singin: 'singing', singing: 'singin',
+    tonite: 'tonight', tonight: 'tonite',
+    thru: 'through', through: 'thru',
+    til: 'till', till: 'til',
+    cause: 'because', because: 'cause',
+    bout: 'about', about: 'bout',
+    round: 'around', around: 'round'
+  };
+  function normFinishWord(raw) {
+    return String(raw || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  }
+  function editDistAtMost1(a, b) {
+    const la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    let i = 0, j = 0, diffs = 0;
+    while (i < la && j < lb) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++diffs > 1) return false;
+      if (la > lb) i++;
+      else if (lb > la) j++;
+      else { i++; j++; }
+    }
+    if (i < la || j < lb) diffs++;
+    return diffs <= 1;
+  }
+  function matchFinishWord(rawGuess, targetWord) {
+    const g = normFinishWord(rawGuess);
+    const tgt = normFinishWord(targetWord);
+    if (!g || !tgt) return false;
+    if (g === tgt) return true;
+    if (FINISH_VARIANTS[g] === tgt || FINISH_VARIANTS[tgt] === g) return true;
+    // Gentle 1-letter typo tolerance only on longer words (>=6 letters) so short words never false-match
+    if (tgt.length >= 6 && g.length >= 5 && editDistAtMost1(g, tgt)) return true;
+    return false;
+  }
+
+  function initFinishLyric(seed, dailySlot, challenge, saved) {
+    let st = saved && saved.gameId === 'finish' ? saved : null;
+    if (!st) {
+      const bank = getData().finishBank || [];
+      const targetRow = (challenge && challenge.item)
+        ? challenge.item
+        : dailySlot
+        ? Hub.pickDeterministic(bank, seed, 1)
+        : pickFreeUnseen(bank, 'finish', seed, (r) => r[0]);
+      if (!targetRow) return;
+      // [trackId, title, artist, art, year, diff, startSec, lines]
+      // lines[i] = [lineStartSec, text] OR [lineStartSec, text, blankTokIdx, blankStopSec, blankWord]
+      const [trackId, title, artist, art, year, , startSec, rawLines] = targetRow;
+      const lines = Array.isArray(rawLines) ? rawLines : [];
+      const blanks = [];
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        if (Array.isArray(ln) && ln.length >= 5) {
+          blanks.push({
+            blankIdx: blanks.length,
+            lineIdx: i,
+            lineStart: Number(ln[0]) || 0,
+            tokIdx: Number(ln[2]) || 0,
+            stopSec: Number(ln[3]) || 0,
+            word: String(ln[4] || ''),
+            result: null
+          });
+        }
+      }
+      if (!blanks.length) return;
+      const challengeIndex = (challenge && Number.isInteger(challenge.resolvedIndex))
+        ? challenge.resolvedIndex
+        : bank.indexOf(targetRow);
+      st = {
+        gameId: 'finish',
+        dailySlot,
+        trackId,
+        title,
+        artist,
+        art,
+        year,
+        startSec: Number(startSec) || 0,
+        lines,
+        blanks,
+        curBlank: 0,
+        guesses: [],
+        correctCount: 0,
+        tries: 1,
+        audioState: 'idle',
+        stoppedForBlank: false,
+        singingLineIdx: -1,
+        curTime: Number(startSec) || 0,
+        segStart: Number(startSec) || 0,
+        segStop: blanks[0].stopSec,
+        challenge,
+        challengeKey: String(trackId),
+        challengeIndex,
+        done: false
+      };
+      if (dailySlot) dailyMiniSessions[dailySlotKey(dailySlot)] = st;
+      else if (!challenge) freeMiniSessions.finish = st;
+    }
+    mgState = st;
+
+    renderAttemptPips(st.guesses, st.blanks.length, false, -1);
+    renderFinishStage(false);
+    renderFinishControls();
+    if (bridge && bridge.dockMiniVolume) bridge.dockMiniVolume();
+
+    // Auto-start playback immediately toward Blank #1 (falls back cleanly to Play button if browser blocks autoplay)
+    const activeB = st.blanks[st.curBlank];
+    if (activeB) {
+      const from = st.curBlank === 0
+        ? st.startSec
+        : Math.max(st.startSec, activeB.lineStart - 1.6);
+      playFinishSegment(from, activeB.stopSec);
+    }
+  }
+
+  function renderFinishLineHtml(ln, lineIdx, st, showAll) {
+    const tokens = String(ln[1] || '').split(/\s+/);
+    const blank = st.blanks.find((b) => b.lineIdx === lineIdx);
+    const activeB = !st.done ? st.blanks[st.curBlank] : null;
+    const isPastLine = activeB ? lineIdx < activeB.lineIdx : true;
+    const isFocusLine = Boolean(activeB && lineIdx === activeB.lineIdx);
+    const isFutureLine = Boolean(activeB && lineIdx > activeB.lineIdx && !showAll);
+    const isSinging = st.singingLineIdx === lineIdx;
+    let cls = 'mg-fl-line';
+    if (isSinging) cls += ' is-singing';
+    else if (isFocusLine) cls += ' is-focus';
+    else if (isFutureLine) cls += ' is-future';
+    else if (isPastLine) cls += ' is-past';
+
+    const inner = tokens.map((tok, ti) => {
+      if (!blank || ti !== blank.tokIdx) return esc(tok);
+      const m = /^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/.exec(tok);
+      const lead = m ? m[1] : '';
+      const trail = m ? m[3] : '';
+      const displayWord = m ? m[2] : blank.word;
+      if (blank.result || showAll) {
+        const solved = Boolean(blank.result && blank.result.ok);
+        return esc(lead) + `<span class="mg-fl-blank ${solved ? 'is-solved' : 'is-missed'}" data-blank="${blank.blankIdx}">${esc(displayWord)}</span>` + esc(trail);
+      }
+      if (activeB && blank.blankIdx === activeB.blankIdx) {
+        const waitCls = st.stoppedForBlank ? ' is-waiting' : '';
+        const dots = '•'.repeat(Math.min(8, Math.max(3, blank.word.length)));
+        return esc(lead) + `<span class="mg-fl-blank${waitCls}" data-blank="${blank.blankIdx}"><span class="mg-fl-blank-num">#${blank.blankIdx + 1}</span><span>${dots}</span></span>` + esc(trail);
+      }
+      return esc(lead) + `<span class="mg-fl-blank is-sealed" data-blank="${blank.blankIdx}">•••</span>` + esc(trail);
+    }).join(' ');
+
+    return `<p class="${cls}" data-fl-line="${lineIdx}">${inner}</p>`;
+  }
+
+  function finishPlayBtnHtml(st) {
+    const playSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2v13.6L19 12 7.5 5.2Z" fill="currentColor"/></svg>';
+    const pauseSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>';
+    const replaySvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.4 5.7M4 12V7m0 5h5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (st.audioState === 'playing') return pauseSvg + `<span>${esc(t('Pause', 'Pausa'))}</span>`;
+    if (st.audioState === 'loading') return playSvg + `<span>${esc(t('Loading…', 'Cargando…'))}</span>`;
+    if (st.stoppedForBlank) return replaySvg + `<span>${esc(t('Replay', 'Repetir'))}</span>`;
+    return playSvg + `<span>${esc(t('Play', 'Reproducir'))}</span>`;
+  }
+
+  function updateFinishTransportUI() {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish') return;
+    const btn = $('#mgFlPlayBtn');
+    if (btn) {
+      btn.dataset.state = st.audioState;
+      btn.innerHTML = finishPlayBtnHtml(st);
+    }
+    const pill = $('#mgFlStatusPill');
+    if (pill) {
+      pill.classList.toggle('is-stopped', Boolean(st.stoppedForBlank));
+      if (st.done) {
+        pill.textContent = t('Full lyrics unlocked', 'Letra completa revelada');
+      } else if (st.stoppedForBlank) {
+        pill.textContent = t(`Music stopped — type word #${st.curBlank + 1}!`, `¡Música en pausa — escribe la palabra #${st.curBlank + 1}!`);
+      } else if (st.audioState === 'playing') {
+        pill.textContent = t(`Listen closely for blank #${st.curBlank + 1}…`, `Escucha atento para el hueco #${st.curBlank + 1}…`);
+      } else if (st.audioState === 'blocked') {
+        pill.textContent = t('Tap Play to start the song', 'Toca Reproducir para empezar');
+      } else if (st.audioState === 'error') {
+        pill.textContent = t('Preview unavailable — type from memory or Skip', 'Vista previa no disponible — escribe o salta');
+      } else {
+        pill.textContent = t(`Word ${st.curBlank + 1} of ${st.blanks.length}`, `Palabra ${st.curBlank + 1} de ${st.blanks.length}`);
+      }
+    }
+  }
+
+  function updateFinishSingingLine(curSec) {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish') return;
+    st.curTime = curSec;
+    const fill = $('#mgFlProgFill');
+    if (fill) {
+      const endRef = st.segStop != null ? st.segStop : 29.8;
+      const span = Math.max(0.5, endRef - st.segStart);
+      const frac = Math.max(0, Math.min(1, (curSec - st.segStart) / span));
+      fill.style.transform = 'scaleX(' + frac.toFixed(4) + ')';
+    }
+    let activeIdx = -1;
+    const maxLineIdx = (!st.done && st.blanks[st.curBlank]) ? st.blanks[st.curBlank].lineIdx : (st.lines.length - 1);
+    for (let i = 0; i <= maxLineIdx; i++) {
+      if (curSec >= (Number(st.lines[i][0]) || 0) - 0.18) activeIdx = i;
+    }
+    if (activeIdx === st.singingLineIdx) return;
+    st.singingLineIdx = activeIdx;
+    const sheet = $('#mgFlSheet');
+    if (!sheet) return;
+    const rows = sheet.querySelectorAll('[data-fl-line]');
+    rows.forEach((el) => {
+      const idx = Number(el.dataset.flLine);
+      el.classList.toggle('is-singing', idx === activeIdx);
+      if (idx === activeIdx && typeof el.scrollIntoView === 'function') {
+        try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
+      }
+    });
+  }
+
+  function renderFinishStage(showAll) {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish') return;
+    const activeB = !st.done ? st.blanks[st.curBlank] : null;
+    const subEl = $('#mgSubtitle');
+    if (subEl) {
+      subEl.textContent = showAll
+        ? t(`${st.correctCount}/${st.blanks.length} missing words filled`, `${st.correctCount}/${st.blanks.length} palabras completadas`)
+        : t(`Word ${st.curBlank + 1} of ${st.blanks.length} · Music stops right before the blank`, `Palabra ${st.curBlank + 1} de ${st.blanks.length} · La música se detiene justo antes`);
+    }
+    const artHtml = st.art
+      ? `<img id="mgFlArt" class="mg-fl-art" src="${esc(st.art)}" alt="${esc(st.title)}">`
+      : '';
+    const volHtml = showAll ? '' : '<div class="vol-slot mg-vol-slot" id="mgVolSlot"></div>';
+    const playBtnHtml = showAll
+      ? ''
+      : `<button id="mgFlPlayBtn" class="mg-fl-playbtn" type="button" data-state="${esc(st.audioState)}">${finishPlayBtnHtml(st)}</button>`;
+    // Reveal lyrics progressively up to the active blank's line so future chorus lines never spoil the current blank!
+    const visibleLines = (!showAll && activeB) ? st.lines.slice(0, activeB.lineIdx + 1) : st.lines;
+    const linesHtml = visibleLines.map((ln, idx) => renderFinishLineHtml(ln, idx, st, showAll)).join('');
+    const remainingBlanks = (!showAll && activeB) ? (st.blanks.length - 1 - st.curBlank) : 0;
+    const moreHintHtml = remainingBlanks > 0
+      ? `<p class="mg-fl-more-hint">${esc(t(
+          remainingBlanks === 1 ? '1 more blank unlocks after this word…' : `${remainingBlanks} more blanks unlock as the song continues…`,
+          remainingBlanks === 1 ? '1 hueco más se desbloquea al responder…' : `${remainingBlanks} huecos más siguen al continuar la canción…`
+        ))}</p>`
+      : '';
+    const lenHint = activeB
+      ? t(`${activeB.word.length} letters`, `${activeB.word.length} letras`)
+      : '';
+    const trackBarHtml = showAll
+      ? ''
+      : `<div class="mg-fl-trackbar">` +
+          `<div class="mg-fl-track-main">` +
+            artHtml +
+            `<div class="mg-fl-meta">` +
+              `<div class="mg-fl-title">${esc(st.title)}</div>` +
+              `<div class="mg-fl-artist">${esc(st.artist)} · ${esc(st.year)}</div>` +
+            `</div>` +
+            playBtnHtml +
+          `</div>` +
+          volHtml +
+        `</div>`;
+
+    $('#mgBody').innerHTML =
+      `<div class="mg-fl-wrap">` +
+        trackBarHtml +
+        (!showAll ? `<div class="mg-fl-prog-track"><div class="mg-fl-prog-fill" id="mgFlProgFill"></div></div>` : '') +
+        `<div class="mg-fl-sheet" id="mgFlSheet">${linesHtml}${moreHintHtml}</div>` +
+        (!showAll
+          ? `<div class="mg-fl-status-row"><span class="mg-fl-status-pill${st.stoppedForBlank ? ' is-stopped' : ''}" id="mgFlStatusPill"></span><span>${esc(lenHint)}</span></div>`
+          : '') +
+      `</div>`;
+
+    updateFinishTransportUI();
+    const playBtn = $('#mgFlPlayBtn');
+    if (playBtn) {
+      playBtn.onclick = () => {
+        if (!mgState || mgState.gameId !== 'finish' || mgState.done) return;
+        if (mgState.audioState === 'playing') {
+          if (bridge && bridge.pauseTrackSegment) bridge.pauseTrackSegment();
+          mgState.audioState = 'paused';
+          updateFinishTransportUI();
+          return;
+        }
+        const b = mgState.blanks[mgState.curBlank];
+        if (!b) return;
+        // Replay smoothly from the lead-in context of the current blank (never leaking past b.stopSec!)
+        const replayFrom = mgState.curBlank === 0
+          ? mgState.startSec
+          : Math.max(mgState.startSec, Math.min(b.lineStart - 1.4, b.stopSec - 4.2));
+        mgState.stoppedForBlank = false;
+        const activeBlankEl = $('#mgFlSheet') && $('#mgFlSheet').querySelector(`.mg-fl-blank[data-blank="${b.blankIdx}"]`);
+        if (activeBlankEl) activeBlankEl.classList.remove('is-waiting');
+        playFinishSegment(replayFrom, b.stopSec);
+      };
+    }
+    if (!showAll && bridge && bridge.dockMiniVolume) bridge.dockMiniVolume();
+  }
+
+  function renderFinishControls() {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish' || st.done) return;
+    const b = st.blanks[st.curBlank];
+    const host = $('#mgControls');
+    if (!host || !b) return;
+    const ph = t(`Type missing word #${st.curBlank + 1} (${b.word.length} letters)…`, `Escribe la palabra #${st.curBlank + 1} (${b.word.length} letras)…`);
+    host.innerHTML =
+      `<form class="mg-fl-form" id="mgFlForm" autocomplete="off">` +
+        `<input id="mgFlInput" class="mg-fl-input" type="text" placeholder="${esc(ph)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="28">` +
+        `<button id="mgFlSubmit" class="mg-fl-submit" type="submit">${esc(t('Check', 'Comprobar'))}</button>` +
+        `<button id="mgFlSkip" class="btn ghostbtn mg-fl-skip" type="button">${esc(t('Skip', 'Saltar'))}</button>` +
+      `</form>`;
+
+    const form = $('#mgFlForm');
+    const skipBtn = $('#mgFlSkip');
+    if (form) {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        submitFinishWord(false);
+      };
+    }
+    if (skipBtn) {
+      skipBtn.onclick = () => submitFinishWord(true);
+    }
+  }
+
+  function playFinishSegment(fromSec, stopSec) {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish') return;
+    st.segStart = Math.max(0, Number(fromSec) || 0);
+    st.segStop = stopSec != null ? Number(stopSec) : null;
+    st.audioState = 'loading';
+    updateFinishTransportUI();
+    if (!bridge || typeof bridge.playTrackSegment !== 'function') return;
+    const targetBlankIdx = st.curBlank;
+    bridge.playTrackSegment({
+      trackId: st.trackId,
+      startSec: st.segStart,
+      stopSec: st.segStop,
+      artEl: $('#mgFlArt') || $('#mgRevArt'),
+      onTime: (cur) => {
+        if (mgState !== st) return;
+        updateFinishSingingLine(cur);
+      },
+      onState: (nextState) => {
+        if (mgState !== st) return;
+        st.audioState = nextState;
+        updateFinishTransportUI();
+      },
+      onStop: () => {
+        if (mgState !== st || st.done || st.curBlank !== targetBlankIdx) return;
+        st.stoppedForBlank = true;
+        st.audioState = 'stopped';
+        playFxTapeStop();
+        const activeBlankEl = $('#mgFlSheet') && $('#mgFlSheet').querySelector(`.mg-fl-blank[data-blank="${targetBlankIdx}"]`);
+        if (activeBlankEl) activeBlankEl.classList.add('is-waiting');
+        updateFinishTransportUI();
+        const inp = $('#mgFlInput');
+        if (inp && typeof inp.focus === 'function') {
+          try { inp.focus(); } catch {}
+        }
+      },
+      onBlocked: () => {
+        if (mgState !== st) return;
+        st.audioState = 'blocked';
+        updateFinishTransportUI();
+      },
+      onError: () => {
+        if (mgState !== st) return;
+        st.audioState = 'error';
+        updateFinishTransportUI();
+      }
+    });
+  }
+
+  function submitFinishWord(isSkip) {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish' || st.done) return;
+    const b = st.blanks[st.curBlank];
+    if (!b) return;
+    const inp = $('#mgFlInput');
+    const raw = inp ? inp.value.trim() : '';
+    if (!isSkip && !raw) {
+      if (inp && typeof inp.focus === 'function') inp.focus();
+      triggerFxClass($('#mgFlForm'), 'is-fx-wrong', 320);
+      return;
+    }
+
+    const ok = !isSkip && matchFinishWord(raw, b.word);
+    b.result = { ok, skipped: Boolean(isSkip), typed: raw };
+    if (ok) st.correctCount++;
+    const pipIdx = st.guesses.length;
+    st.guesses.push({ kind: ok ? 'right' : (isSkip ? 'skip' : 'wrong') });
+    renderAttemptPips(st.guesses, st.blanks.length, false, pipIdx);
+
+    const resumeFrom = Math.max(st.startSec, Math.min(b.lineStart, b.stopSec - 1.55));
+    const hasNext = st.curBlank + 1 < st.blanks.length;
+
+    if (hasNext) {
+      st.curBlank++;
+      st.stoppedForBlank = false;
+      renderFinishStage(false);
+      renderFinishControls();
+      const solvedEl = $('#mgFlSheet') && $('#mgFlSheet').querySelector(`.mg-fl-blank[data-blank="${b.blankIdx}"]`);
+      if (ok) {
+        playFxCorrect();
+        if (solvedEl) spawnWinSparks(solvedEl);
+      } else {
+        playFxWrong();
+      }
+      // Seamlessly resume audio right through the answered word straight into the next blank!
+      const nextB = st.blanks[st.curBlank];
+      playFinishSegment(resumeFrom, nextB.stopSec);
+      return;
+    }
+
+    // All 3 blanks completed -> finish round and let the song play out right through Blank #3!
+    st.done = true;
+    st.stoppedForBlank = false;
+    st.tries = Math.max(1, Math.min(4, st.correctCount + 1));
+    const total = st.blanks.length;
+    const won = st.correctCount >= 2;
+    const score = Hub.scorePairs(st.correctCount, total);
+    const sum = t(`${st.correctCount}/${total} words`, `${st.correctCount}/${total} palabras`);
+    const freeKicker = st.correctCount === total
+      ? t(`Perfect! ${total}/${total} words`, `¡Perfecto! ${total}/${total} palabras`)
+      : won
+      ? t(`Nice! ${st.correctCount}/${total} words`, `¡Bien! ${st.correctCount}/${total} palabras`)
+      : t(`${st.correctCount}/${total} words filled`, `${st.correctCount}/${total} palabras`);
+
+    if (st.correctCount === total && !(st.dailySlot && st.dailySlot.isArchive)) {
+      recordMgStat((s) => { s.finish3 = (s.finish3 || 0) + 1; });
+      awardMiniBadges(['finish3']);
+    }
+
+    renderAttemptPips(st.guesses, total, true, pipIdx);
+    renderFinishStage(true);
+    renderMiniReveal({
+      won,
+      score,
+      title: st.title,
+      subtitle: `${st.artist} · ${st.year}`,
+      art: st.art,
+      trackId: st.trackId,
+      dailySlot: st.dailySlot,
+      gameId: 'finish',
+      shortSummary: sum,
+      detail: `${sum} · ${st.title}`,
+      freeKicker,
+      keepAudio: true
+    });
+    // Continue playing seamlessly right through the 3rd blank to the end of the 30s preview!
+    playFinishSegment(resumeFrom, null);
+  }
+
   /* ================= Boot & Event Wiring ================= */
   function init(appBridge) {
     bridge = appBridge;
@@ -2875,6 +3398,13 @@
         return;
       }
 
+      // Finish the Lyric: Space toggles play/replay when input is not focused
+      if (mgState.gameId === 'finish' && !mgState.done && e.code === 'Space') {
+        const playBtn = $('#mgFlPlayBtn');
+        if (playBtn) { e.preventDefault(); playBtn.click(); }
+        return;
+      }
+
       if (!mgState.done) return;
       if (e.code === 'Space') {
         const art = $('#mgRevArt');
@@ -2933,6 +3463,7 @@
         else if (gId === 'hair') initHairPeek('', slot, mgState.challenge || null, mgState);
         else if (gId === 'fact') initFactOrCap('', slot, mgState);
         else if (gId === 'lyric') initLyricGuess('', slot, mgState.challenge || null, mgState);
+        else if (gId === 'finish') initFinishLyric('', slot, mgState.challenge || null, mgState);
       } else {
         setBtnLbl($('#mgContinueDaily'), t('Continue Daily', 'Continuar Diario'));
         setBtnLbl($('#mgChallengeBtn'), t('Challenge friend', 'Retar amigo'));
@@ -2942,6 +3473,8 @@
         else if (gId === 'hair') { $('#mgSubtitle').textContent = t('Guess the musician from their hairstyle', 'Adivina al músico por su peinado'); updateHairCurtain(true); }
         else if (gId === 'lyric') {
           renderLyricLines(true);
+        } else if (gId === 'finish') {
+          renderFinishStage(true);
         }
       }
     }
@@ -2960,6 +3493,7 @@
     encodeMiniChallenge,
     parseMiniChallenge,
     compareMiniChallenge,
+    matchFinishWord,
     getActiveDailySlot: () => activeDailySlot,
     onExternalGameFinished(slotIdx, result) {
       activeDailySlot = null;

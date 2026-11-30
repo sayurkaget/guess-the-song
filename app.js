@@ -1073,6 +1073,7 @@
   let cancelAudioLoad = null, cancelPendingPlay = null, bufferTimer = 0;
   const AUDIO_TAB_ID = Math.random().toString(36).slice(2);
   let audioChannel = null, mediaSessionResume = null, mediaSessionPause = null, pauseMiniAudio = null;
+  let miniSegStopSec = null, miniSegRaf = 0, miniSegOnState = null;
 
   function pauseAllTabAudio() {
     if (playing || playPending) stopAudio();
@@ -3245,7 +3246,8 @@
     film: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m10 9.2 5.2 2.8-5.2 2.8V9.2Z" fill="currentColor"/></svg>',
     scissors: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 11.5a5.5 5.5 0 0 1 11 0v1.5a5.5 5.5 0 0 1-11 0v-1.5Z" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M6 10.5c.8-4.2 3.2-6.5 6-6.5 3.2 0 5.6 2.1 6.2 5.8-2.2-1.6-4.4-2.2-6.6-1.8-2.2.4-3.8 1.2-5.6 2.5Z" fill="currentColor" opacity=".4"/><path d="M4.5 20.5c1.5-2.7 4.2-4 7.5-4s6 1.3 7.5 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m8.2 12.2 2.5 2.5 5.1-5.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    lyric: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15M4.5 11.5h11M4.5 16.5h12.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18.5" cy="16.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+    lyric: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15M4.5 11.5h11M4.5 16.5h12.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18.5" cy="16.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v3.5M8.5 20.5h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>'
   };
 
   const achQueue = [];
@@ -3333,7 +3335,8 @@
         cover1: Number(mgStats.cover1) || 0,
         mv1: Number(mgStats.mv1) || 0,
         hair1: Number(mgStats.hair1) || 0,
-        lyric1: Number(mgStats.lyric1) || 0
+        lyric1: Number(mgStats.lyric1) || 0,
+        finish3: Number(mgStats.finish3) || 0
       }
     });
     if (notify && added.length) announceBadges(added);
@@ -4540,7 +4543,8 @@
           { id: 'mv', name: 'MV Frame', color: '#25e07d' },
           { id: 'hair', name: 'Hair Peek', color: '#f472b6' },
           { id: 'fact', name: 'Fact or Cap', color: '#f5b13d' },
-          { id: 'lyric', name: 'Lyric Guess', color: '#a855f7' }
+          { id: 'lyric', name: 'Lyric Guess', color: '#a855f7' },
+          { id: 'finish', name: settings.lang === 'es' ? 'Completa la Letra' : 'Finish the Lyric', color: '#f45b9a' }
         ];
         let totPlayed = 0, totWon = 0, topStreak = 0;
         defs.forEach((d) => {
@@ -4739,7 +4743,7 @@
   // domain sendiri -- apa pun), jadi tautan tantangan tak pernah usang.
   const ROUTE_SLUGS = new Set([
     'daily', 'classic', 'artist', 'spotify', 'duel', 'artist-detective', 'detective', 'es',
-    'cover-pixel', 'mv-frame', 'mv-spot', 'album-color', 'hair-peek', 'hairspot', 'fact-or-cap', 'lyric-guess'
+    'cover-pixel', 'mv-frame', 'mv-spot', 'album-color', 'hair-peek', 'hairspot', 'fact-or-cap', 'lyric-guess', 'finish-the-lyric'
   ]);
   const DEFAULT_TITLE = 'TuneUp — Free Guess the Song Game, Spotify Playlist Quiz & Music Duel';
   const DEFAULT_TITLE_ES = 'TuneUp — Juego Gratis de Adivinar Canciones (Spotify, Diario y Duelo)';
@@ -5767,8 +5771,9 @@
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
-    // Pause only active unsolved guessing clips (0.1s–15s) so throttled background rAF cannot leak past the clip limit.
+    // Pause only active unsolved guessing clips (0.1s–15s) or unsolved Finish the Lyric stops so throttled background rAF cannot leak past the clip limit.
     if (!S.done && (playing || playPending)) stopAudio();
+    if (miniSegStopSec !== null && miniAudio && !miniAudio.paused) pauseMiniAudio();
   });
 
   /* ================= mulai ================= */
@@ -8380,7 +8385,8 @@
       'hair-peek': 'hair',
       'hairspot': 'hair',
       'fact-or-cap': 'fact',
-      'lyric-guess': 'lyric'
+      'lyric-guess': 'lyric',
+      'finish-the-lyric': 'finish'
     };
     if (MINI_ROUTE_MAP[slug] && window.TuneUpDailyUI && typeof window.TuneUpDailyUI.startFreeMiniGame === 'function') {
       window.TuneUpDailyUI.startFreeMiniGame(MINI_ROUTE_MAP[slug], { skipRoute: true });
@@ -8550,8 +8556,17 @@
       } catch (e) {}
     }
   }
+  function cancelMiniSeg(nextState) {
+    if (miniSegRaf) { cancelAnimationFrame(miniSegRaf); miniSegRaf = 0; }
+    miniSegStopSec = null;
+    if (nextState && typeof miniSegOnState === 'function') {
+      try { miniSegOnState(nextState); } catch (e) {}
+    }
+  }
   function stopMiniPreview() {
     miniAudioEpoch++;
+    cancelMiniSeg('paused');
+    miniSegOnState = null;
     if (miniAudio) {
       try { miniAudio.pause(); miniAudio.currentTime = 0; } catch (e) {}
       miniAudio.datasetTrack = '';
@@ -8564,6 +8579,7 @@
     if (slot && slot.querySelector && slot.querySelector('.vol')) dockVolume('#gameVolSlot');
   }
   pauseMiniAudio = () => {
+    cancelMiniSeg('paused');
     if (miniAudio && !miniAudio.paused) {
       try { miniAudio.pause(); } catch (e) {}
       if (miniArtEl) miniArtEl.dataset.playing = '0';
@@ -8813,6 +8829,136 @@
           }
         } catch (e) {
           if (artEl) artEl.dataset.playing = '0';
+        }
+      },
+      pauseTrackSegment: () => { pauseMiniAudio(); },
+      playTrackSegment: async (opts) => {
+        const { trackId, startSec = 0, stopSec = null, artEl = null, onTime, onStop, onState, onBlocked, onError } = opts || {};
+        if (!catalogHydrated) await ensureSongsLoaded();
+        const tid = String(trackId || '');
+        const song = ALL.find((s) => String(s.trackId) === tid);
+        if (!song) { if (typeof onError === 'function') onError(); return; }
+        stopAudio();
+        destroyMiniYt();
+        cancelMiniSeg();
+        miniAudioEpoch++;
+        const myEpoch = miniAudioEpoch;
+        miniArtEl = artEl || null;
+        miniSegOnState = typeof onState === 'function' ? onState : null;
+        if (miniSegOnState) miniSegOnState('loading');
+        try {
+          const meta = await resolve(song);
+          if (myEpoch !== miniAudioEpoch || !$('#miniGame') || $('#miniGame').hidden) return;
+          if (!meta || !meta.preview) {
+            if (artEl) artEl.dataset.playing = '0';
+            if (miniSegOnState) miniSegOnState('error');
+            if (typeof onError === 'function') onError();
+            return;
+          }
+          if (!miniAudio) {
+            miniAudio = new Audio();
+            miniAudio.addEventListener('pause', () => {
+              if (miniArtEl) miniArtEl.dataset.playing = '0';
+              clearMediaSessionState('paused');
+            });
+            miniAudio.addEventListener('play', () => {
+              if (miniArtEl) miniArtEl.dataset.playing = '1';
+            });
+          }
+          const sameTrack = miniAudio.datasetTrack === tid && miniAudio.src === meta.preview;
+          if (!sameTrack) {
+            miniAudio.datasetTrack = tid;
+            miniAudio.src = meta.preview;
+            await new Promise((res, rej) => {
+              let settled = false;
+              const finish = (ok) => {
+                if (settled) return;
+                settled = true;
+                miniAudio.removeEventListener('loadedmetadata', onMeta);
+                miniAudio.removeEventListener('canplay', onMeta);
+                miniAudio.removeEventListener('error', onErr);
+                clearTimeout(wd);
+                ok ? res() : rej(new Error('load'));
+              };
+              const onMeta = () => finish(true);
+              const onErr = () => finish(false);
+              const wd = setTimeout(() => finish(miniAudio.readyState >= 1), 8000);
+              miniAudio.addEventListener('loadedmetadata', onMeta);
+              miniAudio.addEventListener('canplay', onMeta);
+              miniAudio.addEventListener('error', onErr);
+              miniAudio.load();
+            });
+          }
+          if (myEpoch !== miniAudioEpoch || !$('#miniGame') || $('#miniGame').hidden) return;
+          const dur = Number.isFinite(miniAudio.duration) && miniAudio.duration > 0 ? miniAudio.duration : 30;
+          const from = Math.max(0, Math.min(dur - 0.15, Number(startSec) || 0));
+          const lim = (stopSec != null && Number.isFinite(Number(stopSec))) ? Math.max(from + 0.15, Math.min(dur, Number(stopSec))) : null;
+          miniAudio.currentTime = from;
+          miniAudio.volume = S.muted ? 0 : S.vol;
+          miniSegStopSec = lim;
+          miniAudio.onended = () => {
+            if (myEpoch !== miniAudioEpoch) return;
+            cancelMiniSeg('ended');
+            if (artEl) artEl.dataset.playing = '0';
+            clearMediaSessionState('paused');
+            if (typeof onTime === 'function') onTime(dur);
+          };
+          await miniAudio.play();
+          if (myEpoch !== miniAudioEpoch || !$('#miniGame') || $('#miniGame').hidden) {
+            try { miniAudio.pause(); } catch (e) {}
+            return;
+          }
+          if (artEl) artEl.dataset.playing = '1';
+          if (miniSegOnState) miniSegOnState('playing');
+          claimAudioFocus({
+            title: song.title || 'Finish the Lyric',
+            artist: song.artist || 'TuneUp',
+            art: (meta && meta.art) || song.art || '',
+            onPlay: () => { if (miniAudio && miniAudio.paused && miniSegStopSec === null) miniAudio.play().catch(() => {}); },
+            onPause: () => pauseMiniAudio()
+          });
+          const tick = () => {
+            if (myEpoch !== miniAudioEpoch || !miniAudio || miniAudio.paused) {
+              miniSegRaf = 0;
+              return;
+            }
+            const cur = miniAudio.currentTime || 0;
+            const baseVol = S.muted ? 0 : S.vol;
+            if (lim !== null) {
+              const left = lim - cur;
+              if (left <= 0.015) {
+                miniAudio.volume = baseVol;
+                try { miniAudio.pause(); miniAudio.currentTime = lim; } catch (e) {}
+                miniSegRaf = 0;
+                miniSegStopSec = null;
+                if (artEl) artEl.dataset.playing = '0';
+                clearMediaSessionState('paused');
+                if (typeof onTime === 'function') onTime(lim);
+                if (miniSegOnState) miniSegOnState('stopped');
+                if (typeof onStop === 'function') onStop(lim);
+                return;
+              }
+              const fade = 0.045;
+              miniAudio.volume = baseVol * (left < fade ? Math.max(0.05, left / fade) : 1);
+            } else {
+              miniAudio.volume = baseVol;
+            }
+            if (typeof onTime === 'function') onTime(cur);
+            miniSegRaf = requestAnimationFrame(tick);
+          };
+          miniSegRaf = requestAnimationFrame(tick);
+        } catch (e) {
+          if (myEpoch !== miniAudioEpoch) return;
+          cancelMiniSeg();
+          if (artEl) artEl.dataset.playing = '0';
+          const isAutoBlock = e && (e.name === 'NotAllowedError' || /user gesture|not allowed|interact/i.test(String(e.message || '')));
+          if (isAutoBlock) {
+            if (miniSegOnState) miniSegOnState('blocked');
+            if (typeof onBlocked === 'function') onBlocked();
+          } else {
+            if (miniSegOnState) miniSegOnState('error');
+            if (typeof onError === 'function') onError();
+          }
         }
       },
       copyText: async (txt, evName, customToast) => {
