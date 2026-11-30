@@ -535,4 +535,16 @@ test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backf
   };
   const finAdded = Badges.syncFromStats(stFin, { mini: { finish3: 1 } });
   assert.ok(finAdded.some((b) => b.id === 'finish3'));
+
+  // Wave 157: Finish the Lyric click-to-seek, Spotify Sync pill, and persistent volume dock wiring
+  const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const mgJs = fs.readFileSync(path.join(ROOT, 'mini-games.js'), 'utf8');
+  const layoutCss = fs.readFileSync(path.join(ROOT, 'layout.css'), 'utf8');
+  assert.match(appJs, /const volDockEl\s*=\s*\$\('#volDock'\)/, 'app.js must cache #volDock reference so re-renders can never lose it');
+  assert.match(appJs, /forceSeek\s*=\s*false/, 'playTrackSegment must support forceSeek for instant click-to-seek');
+  assert.match(mgJs, /function seekFinishToLine\(/, 'mini-games.js must implement click-to-seek lyrics');
+  assert.match(mgJs, /function setFinishLyricsSynced\(/, 'mini-games.js must implement Spotify-style lyric sync state');
+  assert.match(mgJs, /id="mgFlSyncBtn"/, 'mini-games.js must render floating Sync pill button');
+  assert.match(mgJs, /bodyEl\.querySelector\('#volDock'\)/, 'renderFinishStage must rescue #volDock before replacing #mgBody');
+  assert.match(layoutCss, /\.mg-fl-sync-btn\.is-visible/, 'layout.css must style visible Spotify Sync pill');
 });

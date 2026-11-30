@@ -1862,7 +1862,20 @@
       const ytHost = $('#mgYtHost');
       if (keepAudio && trackId && artEl && bridge.playTrackPreview) {
         artEl.dataset.playing = '1';
-        const toggle = () => bridge.playTrackPreview(trackId, artEl, { auto: false });
+        const toggle = () => {
+          if (gameId === 'finish' && mgState && mgState.gameId === 'finish') {
+            if (mgState.audioState === 'playing') {
+              if (bridge.pauseTrackSegment) bridge.pauseTrackSegment();
+              mgState.audioState = 'paused';
+              artEl.dataset.playing = '0';
+            } else {
+              const from = mgState.curTime >= 29.4 ? mgState.startSec : mgState.curTime;
+              playFinishSegment(from, null, { forceSeek: mgState.curTime >= 29.4 });
+            }
+            return;
+          }
+          bridge.playTrackPreview(trackId, artEl, { auto: false });
+        };
         artEl.onclick = toggle;
         artEl.onkeydown = (e) => {
           if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); toggle(); }
@@ -2911,6 +2924,9 @@
         audioState: 'idle',
         stoppedForBlank: false,
         singingLineIdx: -1,
+        lyricsSynced: true,
+        progScrollUntil: 0,
+        userScrollUntil: 0,
         curTime: Number(startSec) || 0,
         segStart: Number(startSec) || 0,
         segStop: blanks[0].stopSec,
@@ -2943,15 +2959,16 @@
     const tokens = String(ln[1] || '').split(/\s+/);
     const blank = st.blanks.find((b) => b.lineIdx === lineIdx);
     const activeB = !st.done ? st.blanks[st.curBlank] : null;
-    const isPastLine = activeB ? lineIdx < activeB.lineIdx : true;
+    const singIdx = st.singingLineIdx;
+    const isSinging = singIdx === lineIdx;
     const isFocusLine = Boolean(activeB && lineIdx === activeB.lineIdx);
-    const isFutureLine = Boolean(activeB && lineIdx > activeB.lineIdx && !showAll);
-    const isSinging = st.singingLineIdx === lineIdx;
+    const isPastLine = singIdx >= 0 ? lineIdx < singIdx : Boolean(activeB && lineIdx < activeB.lineIdx);
+    const isUpcomingLine = singIdx >= 0 ? lineIdx > singIdx : false;
     let cls = 'mg-fl-line';
     if (isSinging) cls += ' is-singing';
     else if (isFocusLine) cls += ' is-focus';
-    else if (isFutureLine) cls += ' is-future';
     else if (isPastLine) cls += ' is-past';
+    else if (isUpcomingLine) cls += ' is-upcoming';
 
     const inner = tokens.map((tok, ti) => {
       if (!blank || ti !== blank.tokIdx) return esc(tok);
@@ -2971,7 +2988,8 @@
       return esc(lead) + `<span class="mg-fl-blank is-sealed" data-blank="${blank.blankIdx}">•••</span>` + esc(trail);
     }).join(' ');
 
-    return `<p class="${cls}" data-fl-line="${lineIdx}">${inner}</p>`;
+    const seekHint = t('Tap to play from this line', 'Toca para escuchar desde esta línea');
+    return `<p class="${cls}" data-fl-line="${lineIdx}" role="button" tabindex="0" title="${esc(seekHint)}">${inner}</p>`;
   }
 
   function finishPlayBtnHtml(st) {
@@ -3011,6 +3029,109 @@
     }
   }
 
+  function getFinishSyncedLineIdx(st) {
+    if (!st || !st.lines || !st.lines.length) return 0;
+    if (st.singingLineIdx >= 0 && st.singingLineIdx < st.lines.length) return st.singingLineIdx;
+    const activeB = !st.done ? st.blanks[st.curBlank] : null;
+    return activeB ? activeB.lineIdx : 0;
+  }
+
+  function getFinishLineTargetTop(sheet, lineIdx) {
+    if (!sheet) return 0;
+    const el = sheet.querySelector(`[data-fl-line="${lineIdx}"]`);
+    if (!el) return 0;
+    const maxScroll = Math.max(0, (sheet.scrollHeight || 0) - (sheet.clientHeight || 0));
+    if (maxScroll <= 0) return 0;
+    const desired = (el.offsetTop || 0) - Math.round((sheet.clientHeight || 0) * 0.40) + Math.round((el.offsetHeight || 0) / 2);
+    return Math.max(0, Math.min(maxScroll, desired));
+  }
+
+  function scrollFinishToLine(lineIdx, smooth) {
+    const st = mgState;
+    const sheet = $('#mgFlSheet');
+    if (!st || st.gameId !== 'finish' || !sheet) return;
+    const maxScroll = Math.max(0, (sheet.scrollHeight || 0) - (sheet.clientHeight || 0));
+    if (maxScroll <= 4) return;
+    const target = getFinishLineTargetTop(sheet, lineIdx);
+    if (Math.abs((sheet.scrollTop || 0) - target) < 2) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    st.userScrollUntil = 0;
+    st.progScrollUntil = now + (smooth ? 800 : 160);
+    if (typeof sheet.scrollTo === 'function') {
+      try { sheet.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' }); }
+      catch { sheet.scrollTop = target; }
+    } else {
+      sheet.scrollTop = target;
+    }
+  }
+
+  function updateFinishSyncBtn() {
+    const st = mgState;
+    const btn = $('#mgFlSyncBtn');
+    const sheet = $('#mgFlSheet');
+    if (!btn || !st || st.gameId !== 'finish') return;
+    const canScroll = Boolean(sheet && ((sheet.scrollHeight || 0) - (sheet.clientHeight || 0) > 8));
+    const show = Boolean(!st.lyricsSynced && canScroll);
+    btn.hidden = !show;
+    btn.classList.toggle('is-visible', show);
+  }
+
+  function setFinishLyricsSynced(synced, scrollNow) {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish') return;
+    st.lyricsSynced = Boolean(synced);
+    if (st.lyricsSynced) st.userScrollUntil = 0;
+    updateFinishSyncBtn();
+    if (st.lyricsSynced && scrollNow) {
+      scrollFinishToLine(getFinishSyncedLineIdx(st), true);
+    }
+  }
+
+  function applyFinishLineClasses(activeIdx) {
+    const st = mgState;
+    const sheet = $('#mgFlSheet');
+    if (!st || st.gameId !== 'finish' || !sheet) return;
+    const activeB = !st.done ? st.blanks[st.curBlank] : null;
+    const focusIdx = activeB ? activeB.lineIdx : -1;
+    const rows = sheet.querySelectorAll('[data-fl-line]');
+    rows.forEach((el) => {
+      const idx = Number(el.dataset.flLine);
+      const isSing = idx === activeIdx;
+      const isFocus = !isSing && idx === focusIdx;
+      const isPast = !isSing && !isFocus && activeIdx >= 0 && idx < activeIdx;
+      const isUpcoming = !isSing && !isFocus && activeIdx >= 0 && idx > activeIdx;
+      el.classList.toggle('is-singing', isSing);
+      el.classList.toggle('is-focus', isFocus);
+      el.classList.toggle('is-past', isPast);
+      el.classList.toggle('is-upcoming', isUpcoming);
+    });
+  }
+
+  function seekFinishToLine(lineIdx) {
+    const st = mgState;
+    if (!st || st.gameId !== 'finish') return;
+    if (!Number.isInteger(lineIdx) || lineIdx < 0 || lineIdx >= st.lines.length) return;
+    const activeB = !st.done ? st.blanks[st.curBlank] : null;
+    if (activeB && lineIdx > activeB.lineIdx) return;
+
+    const rawStart = Number(st.lines[lineIdx][0]) || 0;
+    let seekFrom = Math.max(0, rawStart - 0.06);
+    let stopSec = null;
+    if (activeB) {
+      stopSec = activeB.stopSec;
+      seekFrom = Math.max(0, Math.min(seekFrom, Math.max(0, stopSec - 0.35)));
+      st.stoppedForBlank = false;
+      const activeBlankEl = $('#mgFlSheet') && $('#mgFlSheet').querySelector(`.mg-fl-blank[data-blank="${activeB.blankIdx}"]`);
+      if (activeBlankEl) activeBlankEl.classList.remove('is-waiting');
+    }
+
+    st.singingLineIdx = lineIdx;
+    st.curTime = seekFrom;
+    applyFinishLineClasses(lineIdx);
+    setFinishLyricsSynced(true, true);
+    playFinishSegment(seekFrom, stopSec, { forceSeek: true });
+  }
+
   function updateFinishSingingLine(curSec) {
     const st = mgState;
     if (!st || st.gameId !== 'finish') return;
@@ -3029,21 +3150,23 @@
     }
     if (activeIdx === st.singingLineIdx) return;
     st.singingLineIdx = activeIdx;
-    const sheet = $('#mgFlSheet');
-    if (!sheet) return;
-    const rows = sheet.querySelectorAll('[data-fl-line]');
-    rows.forEach((el) => {
-      const idx = Number(el.dataset.flLine);
-      el.classList.toggle('is-singing', idx === activeIdx);
-      if (idx === activeIdx && typeof el.scrollIntoView === 'function') {
-        try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
-      }
-    });
+    applyFinishLineClasses(activeIdx);
+    if (st.lyricsSynced && activeIdx >= 0) {
+      scrollFinishToLine(activeIdx, true);
+    }
   }
 
   function renderFinishStage(showAll) {
     const st = mgState;
     if (!st || st.gameId !== 'finish') return;
+    // Rescue shared #volDock BEFORE overwriting #mgBody.innerHTML so volume slider never disappears!
+    const bodyEl = $('#mgBody');
+    const prevSheet = $('#mgFlSheet');
+    const prevScrollTop = prevSheet ? (prevSheet.scrollTop || 0) : 0;
+    if (bodyEl && typeof bodyEl.querySelector === 'function' && bodyEl.querySelector('#volDock')) {
+      if (bridge && bridge.undockMiniVolume) bridge.undockMiniVolume();
+    }
+
     const activeB = !st.done ? st.blanks[st.curBlank] : null;
     const subEl = $('#mgSubtitle');
     if (subEl) {
@@ -3071,6 +3194,14 @@
     const lenHint = activeB
       ? t(`${activeB.word.length} letters`, `${activeB.word.length} letras`)
       : '';
+    const syncSvg =
+      '<svg class="mg-fl-sync-ico" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<rect x="3" y="9.5" width="2.2" height="5" rx="1.1" fill="currentColor"/>' +
+        '<rect x="7" y="6.5" width="2.2" height="11" rx="1.1" fill="currentColor"/>' +
+        '<rect x="11" y="3.5" width="2.2" height="17" rx="1.1" fill="currentColor"/>' +
+        '<rect x="15" y="6.5" width="2.2" height="11" rx="1.1" fill="currentColor"/>' +
+        '<rect x="19" y="9.5" width="2.2" height="5" rx="1.1" fill="currentColor"/>' +
+      '</svg>';
     const trackBarHtml = showAll
       ? ''
       : `<div class="mg-fl-trackbar">` +
@@ -3089,13 +3220,63 @@
       `<div class="mg-fl-wrap">` +
         trackBarHtml +
         (!showAll ? `<div class="mg-fl-prog-track"><div class="mg-fl-prog-fill" id="mgFlProgFill"></div></div>` : '') +
-        `<div class="mg-fl-sheet" id="mgFlSheet">${linesHtml}${moreHintHtml}</div>` +
+        `<div class="mg-fl-sheet-wrap">` +
+          `<div class="mg-fl-sheet" id="mgFlSheet">${linesHtml}${moreHintHtml}</div>` +
+          `<button id="mgFlSyncBtn" class="mg-fl-sync-btn" type="button" hidden>${syncSvg}<span>${esc(t('Sync', 'Sincronizar'))}</span></button>` +
+        `</div>` +
         (!showAll
           ? `<div class="mg-fl-status-row"><span class="mg-fl-status-pill${st.stoppedForBlank ? ' is-stopped' : ''}" id="mgFlStatusPill"></span><span>${esc(lenHint)}</span></div>`
           : '') +
       `</div>`;
 
     updateFinishTransportUI();
+
+    const sheet = $('#mgFlSheet');
+    const syncBtn = $('#mgFlSyncBtn');
+    if (sheet) {
+      if (prevScrollTop > 0) sheet.scrollTop = prevScrollTop;
+      const markUserScroll = () => {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        st.userScrollUntil = now + 750;
+      };
+      sheet.addEventListener('wheel', markUserScroll, { passive: true });
+      sheet.addEventListener('touchmove', markUserScroll, { passive: true });
+      sheet.addEventListener('pointerdown', markUserScroll, { passive: true });
+      sheet.addEventListener('scroll', () => {
+        if (mgState !== st) return;
+        const maxScroll = Math.max(0, (sheet.scrollHeight || 0) - (sheet.clientHeight || 0));
+        if (maxScroll <= 8) {
+          if (!st.lyricsSynced) setFinishLyricsSynced(true, false);
+          return;
+        }
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (now < (st.progScrollUntil || 0) && now > (st.userScrollUntil || 0)) return;
+        const target = getFinishLineTargetTop(sheet, getFinishSyncedLineIdx(st));
+        if (Math.abs((sheet.scrollTop || 0) - target) > 10 || now <= (st.userScrollUntil || 0)) {
+          if (st.lyricsSynced) setFinishLyricsSynced(false, false);
+        }
+      }, { passive: true });
+      sheet.addEventListener('click', (e) => {
+        const lineEl = e.target && e.target.closest ? e.target.closest('[data-fl-line]') : null;
+        if (!lineEl) return;
+        seekFinishToLine(Number(lineEl.dataset.flLine));
+      });
+      sheet.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.code !== 'Space') return;
+        const lineEl = e.target && e.target.closest ? e.target.closest('[data-fl-line]') : null;
+        if (!lineEl) return;
+        e.preventDefault();
+        seekFinishToLine(Number(lineEl.dataset.flLine));
+      });
+      if (st.lyricsSynced) {
+        scrollFinishToLine(getFinishSyncedLineIdx(st), prevScrollTop > 0);
+      }
+    }
+    if (syncBtn) {
+      syncBtn.onclick = () => setFinishLyricsSynced(true, true);
+      updateFinishSyncBtn();
+    }
+
     const playBtn = $('#mgFlPlayBtn');
     if (playBtn) {
       playBtn.onclick = () => {
@@ -3116,10 +3297,11 @@
         mgState.stoppedForBlank = false;
         const activeBlankEl = $('#mgFlSheet') && $('#mgFlSheet').querySelector(`.mg-fl-blank[data-blank="${b.blankIdx}"]`);
         if (activeBlankEl) activeBlankEl.classList.remove('is-waiting');
-        playFinishSegment(replayFrom, b.stopSec);
+        setFinishLyricsSynced(true, true);
+        playFinishSegment(replayFrom, b.stopSec, { forceSeek: true });
       };
     }
-    if (!showAll && bridge && bridge.dockMiniVolume) bridge.dockMiniVolume();
+    if ((!showAll || $('#mgVolSlot')) && bridge && bridge.dockMiniVolume) bridge.dockMiniVolume();
   }
 
   function renderFinishControls() {
@@ -3149,7 +3331,7 @@
     }
   }
 
-  function playFinishSegment(fromSec, stopSec) {
+  function playFinishSegment(fromSec, stopSec, opts) {
     const st = mgState;
     if (!st || st.gameId !== 'finish') return;
     st.segStart = Math.max(0, Number(fromSec) || 0);
@@ -3162,6 +3344,7 @@
       trackId: st.trackId,
       startSec: st.segStart,
       stopSec: st.segStop,
+      forceSeek: Boolean(opts && opts.forceSeek),
       artEl: $('#mgFlArt') || $('#mgRevArt'),
       onTime: (cur) => {
         if (mgState !== st) return;
@@ -3170,6 +3353,8 @@
       onState: (nextState) => {
         if (mgState !== st) return;
         st.audioState = nextState;
+        const revArt = $('#mgRevArt');
+        if (revArt && st.done) revArt.dataset.playing = nextState === 'playing' ? '1' : '0';
         updateFinishTransportUI();
       },
       onStop: () => {
@@ -3226,6 +3411,7 @@
     if (hasNext) {
       st.curBlank++;
       st.stoppedForBlank = false;
+      st.lyricsSynced = true;
       renderFinishStage(false);
       renderFinishControls();
       const solvedEl = $('#mgFlSheet') && $('#mgFlSheet').querySelector(`.mg-fl-blank[data-blank="${b.blankIdx}"]`);
@@ -3244,6 +3430,7 @@
     // All 3 blanks completed -> finish round and let the song play out right through Blank #3!
     st.done = true;
     st.stoppedForBlank = false;
+    st.lyricsSynced = true;
     st.tries = Math.max(1, Math.min(4, st.correctCount + 1));
     const total = st.blanks.length;
     const won = st.correctCount >= 2;

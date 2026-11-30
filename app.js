@@ -3574,8 +3574,9 @@
 
   /* ================= UI ================= */
 
+  const volDockEl = $('#volDock');
   function dockVolume(slotSel) {
-    const vol = $('#volDock');
+    const vol = volDockEl || $('#volDock');
     const slot = $(slotSel);
     if (vol && slot && typeof slot.appendChild === 'function' && vol.parentNode !== slot) {
       slot.appendChild(vol);
@@ -8575,8 +8576,11 @@
     if (miniArtEl) { miniArtEl.dataset.playing = '0'; miniArtEl = null; }
   }
   function undockMiniVolume() {
-    const slot = $('#mgVolSlot');
-    if (slot && slot.querySelector && slot.querySelector('.vol')) dockVolume('#gameVolSlot');
+    const vol = volDockEl || $('#volDock');
+    const mg = $('#miniGame');
+    if (vol && (!vol.parentNode || (mg && typeof mg.contains === 'function' && mg.contains(vol)))) {
+      dockVolume('#gameVolSlot');
+    }
   }
   pauseMiniAudio = () => {
     cancelMiniSeg('paused');
@@ -8833,7 +8837,7 @@
       },
       pauseTrackSegment: () => { pauseMiniAudio(); },
       playTrackSegment: async (opts) => {
-        const { trackId, startSec = 0, stopSec = null, artEl = null, onTime, onStop, onState, onBlocked, onError } = opts || {};
+        const { trackId, startSec = 0, stopSec = null, forceSeek = false, artEl = null, onTime, onStop, onState, onBlocked, onError } = opts || {};
         if (!catalogHydrated) await ensureSongsLoaded();
         const tid = String(trackId || '');
         const song = ALL.find((s) => String(s.trackId) === tid);
@@ -8893,7 +8897,7 @@
           const dur = Number.isFinite(miniAudio.duration) && miniAudio.duration > 0 ? miniAudio.duration : 30;
           const from = Math.max(0, Math.min(dur - 0.15, Number(startSec) || 0));
           const lim = (stopSec != null && Number.isFinite(Number(stopSec))) ? Math.max(from + 0.15, Math.min(dur, Number(stopSec))) : null;
-          if (!sameTrack || Math.abs((miniAudio.currentTime || 0) - from) > 0.18) {
+          if (!sameTrack || forceSeek || Math.abs((miniAudio.currentTime || 0) - from) > 0.18) {
             miniAudio.currentTime = from;
           }
           miniAudio.volume = S.muted ? 0 : S.vol;
