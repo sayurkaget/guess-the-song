@@ -488,16 +488,23 @@ test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backf
     assert.ok(year >= 1950 && year <= 2030 && diff >= 1 && diff <= 3);
     assert.ok(Number.isFinite(startSec) && startSec >= 0 && startSec <= 20);
     assert.ok(Array.isArray(lines) && lines.length >= 3);
-    const blanks = lines.filter((ln) => Array.isArray(ln) && ln.length === 5);
+    for (let li = 1; li < lines.length; li++) {
+      assert.ok(lines[li][0] >= lines[li - 1][0] - 0.05, `non-monotonic line timestamps in ${title}`);
+    }
+    const blanks = lines.map((ln, li) => ({ ln, li })).filter((x) => Array.isArray(x.ln) && x.ln.length === 5);
     assert.equal(blanks.length, 3, `finishBank ${title} must have exactly 3 blanks`);
     const blankWords = new Set();
     for (let i = 0; i < blanks.length; i++) {
-      const [lnStart, text, tokIdx, stopSec, word] = blanks[i];
+      const { ln, li } = blanks[i];
+      const [lnStart, text, tokIdx, stopSec, word] = ln;
       const toks = String(text).split(/\s+/);
       assert.ok(tokIdx >= 1 && tokIdx < toks.length, `invalid blank token index in ${title}`);
       assert.ok(stopSec >= 3.0 && stopSec <= 27.5, `stopSec out of range in ${title}: ${stopSec}`);
-      assert.ok(lnStart <= stopSec + 0.5, `line start after stopSec in ${title}`);
-      if (i > 0) assert.ok(stopSec - blanks[i - 1][3] >= 3.0, `blanks too close in ${title}`);
+      assert.ok(stopSec >= lnStart - 0.15, `stopSec before line start in ${title}: ${stopSec} < ${lnStart}`);
+      if (li + 1 < lines.length) {
+        assert.ok(stopSec <= lines[li + 1][0] + 0.35, `stopSec after next line start in ${title}: ${stopSec} > ${lines[li + 1][0]}`);
+      }
+      if (i > 0) assert.ok(stopSec - blanks[i - 1].ln[3] >= 3.0, `blanks too close in ${title}`);
       assert.match(word, /^[a-z]{3,11}$/, `invalid blank word "${word}" in ${title}`);
       assert.ok(!blankWords.has(word), `duplicate blank word "${word}" in ${title}`);
       blankWords.add(word);
