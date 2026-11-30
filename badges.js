@@ -177,7 +177,7 @@
       id: 'finish3',
       name: 'Lyric Finisher',
       desc: 'Fill all 3 missing words in Finish the Lyric',
-      theme: 'rose',
+      theme: 'teal',
       icon: 'mic'
     }
   ];

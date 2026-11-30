@@ -420,8 +420,8 @@ test('Wave 99 files are wired in index.html, sw.js, and tools/build-cloudflare.c
   assert.match(mg, /function openDailyArchive\(/);
   assert.match(mg, /function renderMiniSwitcher\(/);
   assert.match(build, /3 Juegos Musicales de Hoy/);
-  assert.match(sw, /gts-v1[5-9]\d-wave/);
-  assert.match(build, /gts-cf-v1[3-9]\d-wave/);
+  assert.match(sw, /gts-v\d{3}-wave/);
+  assert.match(build, /gts-cf-v\d{3}-wave/);
 });
 
 test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backfill reads tl:mg:stats', () => {

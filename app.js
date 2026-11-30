@@ -4544,7 +4544,7 @@
           { id: 'hair', name: 'Hair Peek', color: '#f472b6' },
           { id: 'fact', name: 'Fact or Cap', color: '#f5b13d' },
           { id: 'lyric', name: 'Lyric Guess', color: '#a855f7' },
-          { id: 'finish', name: settings.lang === 'es' ? 'Completa la Letra' : 'Finish the Lyric', color: '#f45b9a' }
+          { id: 'finish', name: settings.lang === 'es' ? 'Completa la Letra' : 'Finish the Lyric', color: '#2dd4bf' }
         ];
         let totPlayed = 0, totWon = 0, topStreak = 0;
         defs.forEach((d) => {
