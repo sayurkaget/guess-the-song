@@ -8893,7 +8893,9 @@
           const dur = Number.isFinite(miniAudio.duration) && miniAudio.duration > 0 ? miniAudio.duration : 30;
           const from = Math.max(0, Math.min(dur - 0.15, Number(startSec) || 0));
           const lim = (stopSec != null && Number.isFinite(Number(stopSec))) ? Math.max(from + 0.15, Math.min(dur, Number(stopSec))) : null;
-          miniAudio.currentTime = from;
+          if (!sameTrack || Math.abs((miniAudio.currentTime || 0) - from) > 0.18) {
+            miniAudio.currentTime = from;
+          }
           miniAudio.volume = S.muted ? 0 : S.vol;
           miniSegStopSec = lim;
           miniAudio.onended = () => {
@@ -8903,7 +8905,7 @@
             clearMediaSessionState('paused');
             if (typeof onTime === 'function') onTime(dur);
           };
-          await miniAudio.play();
+          if (miniAudio.paused) await miniAudio.play();
           if (myEpoch !== miniAudioEpoch || !$('#miniGame') || $('#miniGame').hidden) {
             try { miniAudio.pause(); } catch (e) {}
             return;

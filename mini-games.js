@@ -3108,10 +3108,11 @@
         }
         const b = mgState.blanks[mgState.curBlank];
         if (!b) return;
-        // Replay smoothly from the lead-in context of the current blank (never leaking past b.stopSec!)
+        // Replay only the lead-in phrase for the current blank (never rewinding into earlier solved blanks or leaking past b.stopSec)
+        const prevStop = mgState.curBlank > 0 ? mgState.blanks[mgState.curBlank - 1].stopSec : mgState.startSec;
         const replayFrom = mgState.curBlank === 0
           ? mgState.startSec
-          : Math.max(mgState.startSec, Math.min(b.lineStart - 1.4, b.stopSec - 4.2));
+          : Math.max(prevStop, b.lineStart - 0.5);
         mgState.stoppedForBlank = false;
         const activeBlankEl = $('#mgFlSheet') && $('#mgFlSheet').querySelector(`.mg-fl-blank[data-blank="${b.blankIdx}"]`);
         if (activeBlankEl) activeBlankEl.classList.remove('is-waiting');
@@ -3217,7 +3218,9 @@
     st.guesses.push({ kind: ok ? 'right' : (isSkip ? 'skip' : 'wrong') });
     renderAttemptPips(st.guesses, st.blanks.length, false, pipIdx);
 
-    const resumeFrom = Math.max(st.startSec, Math.min(b.lineStart, b.stopSec - 1.55));
+    // Resume right where the song paused (or keep flowing smoothly if answered early) — never rewind to the start!
+    const answeredMidPlay = st.audioState === 'playing' && st.curTime >= st.startSec && st.curTime < b.stopSec - 0.1;
+    const resumeFrom = answeredMidPlay ? st.curTime : b.stopSec;
     const hasNext = st.curBlank + 1 < st.blanks.length;
 
     if (hasNext) {
