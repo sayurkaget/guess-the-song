@@ -43,8 +43,8 @@ test('same daily date yields one identical song regardless of pool order',()=>{
  const a=D.plan(pool,'2026-11-03'),b=D.plan(pool.slice().reverse(),'2026-11-03');
  assert.equal(JSON.stringify(a),JSON.stringify(b));assert.equal(a.length,1);
  assert.ok(a[0][2]>=1 && a[0][2]<=5);
- assert.equal(D.day(new Date(2026,10,3,6,59,59)),'2026-11-02');
- assert.equal(D.day(new Date(2026,10,3,7,0,0)),'2026-11-03');
+ assert.equal(D.day(new Date('2026-11-02T23:59:59Z')),'2026-11-02');
+ assert.equal(D.day(new Date('2026-11-03T00:00:00Z')),'2026-11-03');
  assert.notEqual(JSON.stringify(a),JSON.stringify(D.plan(pool,'2026-11-04')));
 });
 test('streak handles duplicate completions, missed days, month and year boundaries',()=>{

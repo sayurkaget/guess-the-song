@@ -12,8 +12,8 @@ function isPlausibleDay(day, nowMs = Date.now()) {
   if (!DAY_RE.test(day)) return false;
   const t = Date.parse(day + 'T00:00:00Z');
   if (!Number.isFinite(t)) return false;
-  // Allow +/- 2 days from UTC to cover every timezone from UTC-12 to UTC+14 and 07:00 local resets.
-  return Math.abs(t - nowMs) <= 3 * 86400 * 1000;
+  // Daily resets globally at 00:00 UTC; keep +/- 2 days buffer for minor client clock skew.
+  return Math.abs(t - nowMs) <= 2 * 86400 * 1000;
 }
 
 function formatHubSummary(day, row) {

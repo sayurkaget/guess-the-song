@@ -1,4 +1,4 @@
-/* Daily resets at 07:00 in the player device timezone, including DST changes. */
+/* Daily resets globally at 00:00 UTC so every player worldwide gets the exact same Daily together. */
 (function () {
   'use strict';
   const dayMs = 86400000;
@@ -6,14 +6,10 @@
     return new Date(Date.parse(date + 'T00:00:00Z') - dayMs).toISOString().slice(0, 10);
   }
   function day(now = new Date()) {
-    const date = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-    return now.getHours() < 7 ? previous(date) : date;
+    return now.toISOString().slice(0, 10);
   }
   function nextReset(now = new Date()) {
-    const next = new Date(now.getTime());
-    next.setHours(7, 0, 0, 0);
-    if (next <= now) next.setDate(next.getDate() + 1);
-    return next;
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0));
   }
   function hash(text) {
     let h = 2166136261;
@@ -58,7 +54,7 @@
     return { stages: [{ ...r, won, done }], stage: 0, runDone: done };
   }
   function remaining(now = new Date()) {
-    const seconds = Math.ceil((nextReset(now).getTime() - now.getTime()) / 1000);
+    const seconds = Math.max(0, Math.ceil((nextReset(now).getTime() - now.getTime()) / 1000));
     return Math.floor(seconds / 3600) + 'h ' + Math.floor(seconds % 3600 / 60) + 'm';
   }
   window.DailyGame = { day, previous, nextReset, plan, streak, restore, remaining };
