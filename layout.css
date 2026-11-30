@@ -1558,8 +1558,8 @@ body[data-anim="off"] .run-playbtn{transition:none}
 .badge-card.is-earned[data-theme="purple"]{
   background:rgba(168,85,247,.10);border-color:rgba(168,85,247,.40);
 }
-.badge-card.is-earned[data-theme="teal"]{
-  background:rgba(45,212,191,.10);border-color:rgba(45,212,191,.42);
+.badge-card.is-earned[data-theme="rose"]{
+  background:rgba(244,91,154,.10);border-color:rgba(244,91,154,.42);
 }
 .badge-ico{
   width:30px;height:30px;border-radius:10px;flex:none;
@@ -1572,7 +1572,7 @@ body[data-anim="off"] .run-playbtn{transition:none}
 .badge-card.is-earned[data-theme="gold"] .badge-ico{background:rgba(227,199,74,.20);color:#ffe270}
 .badge-card.is-earned[data-theme="orange"] .badge-ico{background:rgba(240,138,60,.20);color:#ffab66}
 .badge-card.is-earned[data-theme="purple"] .badge-ico{background:rgba(168,85,247,.22);color:#d8b4fe}
-.badge-card.is-earned[data-theme="teal"] .badge-ico{background:rgba(45,212,191,.22);color:#5eead4}
+.badge-card.is-earned[data-theme="rose"] .badge-ico{background:rgba(244,91,154,.22);color:#ff8cbe}
 .badge-copy{min-width:0;display:flex;flex-direction:column;gap:.12rem}
 .badge-copy b{font-size:.82rem;font-weight:700;color:var(--ink);line-height:1.2}
 .badge-copy small{font-size:.71rem;color:var(--dim);line-height:1.3}
@@ -2214,7 +2214,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
 .ach-toast[data-theme="gold"]{--ach-c:#f5b13d;--ach-rgb:245,177,61;--ach-l:#ffe270}
 .ach-toast[data-theme="orange"]{--ach-c:#f08a3c;--ach-rgb:240,138,60;--ach-l:#ffab66}
 .ach-toast[data-theme="purple"]{--ach-c:#a855f7;--ach-rgb:168,85,247;--ach-l:#e9d5ff}
-.ach-toast[data-theme="teal"]{--ach-c:#2dd4bf;--ach-rgb:45,212,191;--ach-l:#5eead4}
+.ach-toast[data-theme="rose"]{--ach-c:#f45b9a;--ach-rgb:244,91,154;--ach-l:#ff9ec7}
 .ach-toast::before{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(105deg,transparent 25%,rgba(var(--ach-rgb),.18) 50%,transparent 75%);
@@ -2711,7 +2711,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
 #lobby .mg-tile-ico.is-purple{background:rgba(168,85,247,.16);color:#d8b4fe}
 #lobby .mg-tile-ico.is-orange{background:rgba(240,138,60,.16);color:#ffab66}
 #lobby .mg-tile-ico.is-blue{background:rgba(61,182,245,.16);color:#7fd4ff}
-#lobby .mg-tile-ico.is-teal{background:rgba(45,212,191,.16);color:#5eead4}
+#lobby .mg-tile-ico.is-rose{background:rgba(244,91,154,.16);color:#ff8cbe}
 #lobby .mg-tile-copy{
   display:flex;
   flex-direction:column;
@@ -4043,8 +4043,8 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   gap:.64rem;
   padding:.62rem .76rem;
   border-radius:14px;
-  background:linear-gradient(180deg,rgba(45,212,191,.09),rgba(255,255,255,.025));
-  border:1px solid rgba(45,212,191,.22);
+  background:linear-gradient(180deg,rgba(244,91,154,.10),rgba(255,255,255,.025));
+  border:1px solid rgba(244,91,154,.24);
 }
 .mg-fl-track-main{
   flex:1;
@@ -4097,25 +4097,25 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   min-height:36px;
   padding:.38rem .78rem;
   border-radius:999px;
-  border:1px solid rgba(45,212,191,.42);
-  background:rgba(45,212,191,.14);
-  color:#99f6e4;
+  border:1px solid rgba(244,91,154,.44);
+  background:rgba(244,91,154,.15);
+  color:#ffd1e5;
   font-size:.78rem;
   font-weight:700;
   cursor:pointer;
   transition:background .15s,border-color .15s,transform .12s,box-shadow .15s;
 }
 .mg-fl-playbtn:hover{
-  background:rgba(45,212,191,.24);
-  border-color:#5eead4;
+  background:rgba(244,91,154,.25);
+  border-color:#ff8cbe;
   color:#fff;
 }
 .mg-fl-playbtn:active{transform:scale(.96)}
 .mg-fl-playbtn[data-state="playing"]{
-  background:#2dd4bf;
-  border-color:#5eead4;
-  color:#041f1c;
-  box-shadow:0 0 18px rgba(45,212,191,.32);
+  background:#f45b9a;
+  border-color:#ff8cbe;
+  color:#190610;
+  box-shadow:0 0 18px rgba(244,91,154,.35);
 }
 .mg-fl-playbtn svg{width:14px;height:14px;flex:none}
 .mg-fl-prog-track{
@@ -4130,7 +4130,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   height:100%;
   width:100%;
   border-radius:999px;
-  background:linear-gradient(90deg,#14b8a6,#5eead4);
+  background:linear-gradient(90deg,#f45b9a,#ff8cbe);
   transform-origin:left center;
   transform:scaleX(0);
   transition:transform .06s linear;
@@ -4162,10 +4162,10 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
 .mg-fl-line.is-singing{
   color:#fff;
   font-weight:700;
-  background:rgba(45,212,191,.09);
+  background:rgba(255,255,255,.06);
 }
 .mg-fl-line.is-focus{
-  color:#f0fdf9;
+  color:#fff;
   font-weight:700;
 }
 .mg-fl-more-hint{
@@ -4191,9 +4191,9 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   font-weight:800;
   letter-spacing:.04em;
   vertical-align:baseline;
-  border:1.5px dashed rgba(45,212,191,.55);
-  background:rgba(45,212,191,.12);
-  color:#5eead4;
+  border:1.5px dashed rgba(244,91,154,.55);
+  background:rgba(244,91,154,.12);
+  color:#ff9ec7;
   transition:background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s;
 }
 .mg-fl-blank.is-sealed{
@@ -4204,10 +4204,10 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
 }
 .mg-fl-blank.is-waiting{
   border-style:solid;
-  border-color:#5eead4;
-  background:rgba(45,212,191,.20);
+  border-color:#ff8cbe;
+  background:rgba(244,91,154,.22);
   color:#fff;
-  box-shadow:0 0 0 3px rgba(45,212,191,.18);
+  box-shadow:0 0 0 3px rgba(244,91,154,.20);
   animation:mgFlPulse 1.4s ease-in-out infinite;
 }
 .mg-fl-blank.is-solved{
@@ -4243,7 +4243,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   align-items:center;
   gap:.34rem;
   font-weight:700;
-  color:#5eead4;
+  color:#ff9ec7;
 }
 .mg-fl-status-pill.is-stopped{color:#fff}
 .mg-fl-form{
@@ -4268,9 +4268,9 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   transition:border-color .16s,box-shadow .16s,background .16s;
 }
 .mg-fl-input:focus{
-  border-color:#2dd4bf;
-  background:rgba(45,212,191,.07);
-  box-shadow:0 0 0 3px rgba(45,212,191,.18);
+  border-color:#f45b9a;
+  background:rgba(244,91,154,.08);
+  box-shadow:0 0 0 3px rgba(244,91,154,.18);
 }
 .mg-fl-submit{
   flex:none;
@@ -4278,8 +4278,8 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   padding:0 1.15rem;
   border-radius:12px;
   border:none;
-  background:linear-gradient(135deg,#2dd4bf,#14b8a6);
-  color:#041f1c;
+  background:linear-gradient(135deg,#f45b9a,#e13d82);
+  color:#fff;
   font:inherit;
   font-size:.88rem;
   font-weight:800;
@@ -4295,8 +4295,8 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
   border-radius:12px;
 }
 @keyframes mgFlPulse{
-  0%,100%{box-shadow:0 0 0 2px rgba(45,212,191,.18)}
-  50%{box-shadow:0 0 0 5px rgba(45,212,191,.32)}
+  0%,100%{box-shadow:0 0 0 2px rgba(244,91,154,.18)}
+  50%{box-shadow:0 0 0 5px rgba(244,91,154,.34)}
 }
 
 /* Tactile Mini-Game Feedback Effects (Win glow, Heartbreak, Shake, Sparks, Float Pop) */

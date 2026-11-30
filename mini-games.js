@@ -63,7 +63,7 @@
     hair:   '#a855f7',
     fact:   '#f08a3c',
     lyric:  '#3db6f5',
-    finish: '#2dd4bf'
+    finish: '#f45b9a'
   };
   function gameColor(id) {
     return GAME_COLORS[id] || '#25e07d';
