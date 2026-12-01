@@ -20,13 +20,14 @@ function setup(width = 1920, height = 1080, dpr = 2) {
     frame(time) { const [id, fn] = pending.entries().next().value; pending.delete(id); fn(time); } };
 }
 
-test('large desktop canvases stay within a bounded pixel budget', () => {
+test('large desktop and mobile canvases stay within bounded pixel budgets', () => {
   for (const [w, h, dpr] of [[1920,1080,2],[3840,2160,2],[390,844,3]]) {
     const t = setup(w,h,dpr); t.context.animate('first','win');
     const cv=t.canvases.first;
-    assert.ok(cv.width*cv.height<=1200000, `${w}x${h}: ${cv.width*cv.height} pixels`);
+    const isMob = w <= 640;
+    assert.ok(cv.width*cv.height <= (isMob ? 550000 : 1200000), `${w}x${h}: ${cv.width*cv.height} pixels`);
     assert.ok(Math.abs(cv.width/cv.height-w/h)<.01);
-    assert.equal(t.draws(),120);
+    assert.equal(t.draws(), isMob ? 72 : 120);
   }
 });
 test('opening a new result cancels the previous animation loop and skips confetti on lose', () => {

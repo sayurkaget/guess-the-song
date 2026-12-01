@@ -59,11 +59,14 @@ for (const file of buildOrder) {
           .replaceAll(`href="${asset}"`, `href="${asset}?v=${h}"`)
           .replaceAll(`src="${asset}"`, `src="${asset}?v=${h}"`);
       }
+      contents = contents
+        .replace(/(\s(?:href|src))="(?!https?:|\/\/|\/|#|data:|mailto:)([^"]+)"/g, '$1="/$2"')
+        .replace('register("sw.js"', 'register("/sw.js"');
       builtIndexHtml = contents;
     }
     if (file === 'analytics.js') contents = contents
       .replace(/location\.hostname === '[^']+'/, 'location.hostname === ' + JSON.stringify(site.hostname));
-    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v187-wave160-mobile-60fps-sparks'");
+    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v188-wave161-mobile-perf-es-routes'");
     if (esbuild && MINIFY_CSS.has(file)) {
       contents = esbuild.transformSync(contents, { loader: 'css', minify: true, legalComments: 'none' }).code;
     } else if (esbuild && MINIFY_JS.has(file)) {

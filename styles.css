@@ -70,9 +70,9 @@ body{
   0%,100%{transform:translate3d(0,0,0) scale(1)}
   50%{transform:translate3d(10vw,-6vw,0)}
 }
-/* Pause ambient aurora whenever overlays, menus, popovers, or slot spins are active. */
-body:has(.modal:not([hidden]),.multi-menu:not([hidden]),.dd:not([hidden]),.streak-popover:not([hidden]),.ach-toast.is-show,.dh-reel-window.is-spinning) .glow::before,
-body:has(.modal:not([hidden]),.multi-menu:not([hidden]),.dd:not([hidden]),.streak-popover:not([hidden]),.ach-toast.is-show,.dh-reel-window.is-spinning) .glow::after{animation-play-state:paused}
+/* Pause ambient aurora whenever overlays, menus, popovers, or wheel spins are active. */
+body:has(.modal:not([hidden]),.multi-menu:not([hidden]),.dd:not([hidden]),.streak-popover:not([hidden]),.ach-toast.is-show,.dh-wheel-rim.is-spinning) .glow::before,
+body:has(.modal:not([hidden]),.multi-menu:not([hidden]),.dd:not([hidden]),.streak-popover:not([hidden]),.ach-toast.is-show,.dh-wheel-rim.is-spinning) .glow::after{animation-play-state:paused}
 body[data-anim="off"] .glow::before,
 body[data-anim="off"] .glow::after{animation:none}
 button,input{font:inherit;color:inherit}

@@ -2389,7 +2389,7 @@
       $('#customModal').hidden = false;
     }
     setCustomBusy(true);
-    hint.className = 'custom-hint'; hint.textContent = 'Loading ' + artistName + '…';
+    hint.className = 'custom-hint'; hint.textContent = I18N ? tr('customLoadingArtist', { name: artistName }) : ('Loading ' + artistName + '…');
     let songs;
     try {
       songs = await fetchArtistSongs(artistId);
@@ -2399,7 +2399,7 @@
       if (songs.length < STAGES) {
         if (req !== customStartReq) return;
         setCustomBusy(false);
-        hint.className = 'custom-hint warn'; hint.textContent = 'Could not load that artist. Try another.'; return;
+        hint.className = 'custom-hint warn'; hint.textContent = I18N ? tr('customLoadArtistErr') : 'Could not load that artist. Try another.'; return;
       }
     }
     if (req !== customStartReq || (!fromDeepLink && $('#customModal') && $('#customModal').hidden)) {
@@ -2409,7 +2409,7 @@
     setCustomBusy(false);
     if (songs.length < STAGES) {
       hint.className = 'custom-hint warn';
-      hint.textContent = 'Only ' + songs.length + ' original tracks found — need at least ' + STAGES + '. Try another artist.';
+      hint.textContent = I18N ? tr('customTooFewTracks', { n: songs.length, min: STAGES }) : ('Only ' + songs.length + ' original tracks found — need at least ' + STAGES + '. Try another artist.');
       return;
     }
     pushRecentArtist(artistId, artistName);
@@ -2910,7 +2910,7 @@
       const duelIncoming = window.ReleaseDuel ? window.ReleaseDuel.parseChallenge(location.hash) : null;
       if (!duelIncoming || !launchDuelChallenge) return;
       if (!launchDuelChallenge(duelIncoming)) {
-        $('#challengeMessage').textContent = 'Could not load the tracks from this duel link. Ask your friend for a new link.';
+        $('#challengeMessage').textContent = I18N ? tr('chDuelLoadErr') : 'Could not load the tracks from this duel link. Ask your friend for a new link.';
       }
       return;
     }
@@ -2918,7 +2918,7 @@
       const artistIncoming = window.ArtistDetective ? window.ArtistDetective.parseChallenge(location.hash) : null;
       if (!artistIncoming || !launchArtistChallenge) return;
       if (!launchArtistChallenge(artistIncoming)) {
-        $('#challengeMessage').textContent = 'Could not load the artist from this challenge link. Ask your friend for a new link.';
+        $('#challengeMessage').textContent = I18N ? tr('chArtistLoadErr') : 'Could not load the artist from this challenge link. Ask your friend for a new link.';
       }
       return;
     }
@@ -2928,7 +2928,7 @@
     const ticket = ++S.epoch;
     const button = $('#acceptChallenge'), message = $('#challengeMessage');
     button.disabled = true;
-    message.textContent = 'Loading your challenge…';
+    message.textContent = I18N ? tr('chLoading') : 'Loading your challenge…';
     try {
       const [tracks] = await Promise.all([
         single
@@ -2967,9 +2967,9 @@
     } catch (e) {
       if (ticket !== S.epoch) return;
       message.textContent = run
-        ? 'Could not load all songs in this challenge. Check your connection or try again. A preview may no longer be available.'
-        : 'Could not load this exact song. Check your connection or try again. The preview may no longer be available.';
-      button.textContent = 'Try again';
+        ? (I18N ? tr('chRunLoadErr') : 'Could not load all songs in this challenge. Check your connection or try again. A preview may no longer be available.')
+        : (I18N ? tr('chSongLoadErr') : 'Could not load this exact song. Check your connection or try again. The preview may no longer be available.');
+      button.textContent = I18N ? tr('tryAgain') : 'Try again';
     } finally {
       if (ticket === S.epoch || S.challenge || S.runChallenge) button.disabled = false;
     }
@@ -3045,7 +3045,7 @@
       $('#acceptChallenge').disabled = false;
       $('#acceptChallenge').textContent = I18N ? tr('acceptChallenge') : 'Accept challenge';
       if (kicker) {
-        kicker.textContent = 'Artist Detective';
+        kicker.textContent = I18N ? tr('modeLinkDetective') : 'Artist Detective';
         kicker.dataset.mode = 'artist';
       }
       if (title) title.textContent = I18N ? tr('chArtistTitle') : 'Mystery artist challenge';
@@ -4350,7 +4350,7 @@
           if (S.genre !== 'all') parts.push(formatMulti(S.genre, GENRE_KEYS, genreLabel, 2));
           if (S.era !== 'all') parts.push(formatMulti(S.era, ERA_KEYS, eraLabel, 2));
           if (playedLbl) parts.push(playedLbl);
-          modeTag.textContent = 'Classic · ' + (parts.length ? parts.join(' · ') : (count + ' ' + unitStage));
+          modeTag.textContent = (I18N ? tr('classicHeading') : 'Classic') + ' · ' + (parts.length ? parts.join(' · ') : (count + ' ' + unitStage));
         }
       }
 
@@ -4897,17 +4897,20 @@
     const ctx = cv.getContext('2d');
     if (!ctx) return;
     if (typeof playSfx === 'function') playSfx('popper');
-    // Keep the raster workload bounded on large/high-DPI screens. CSS still
-    // fills the viewport; positions and velocities share the same scale.
-    const dpr = Math.min(window.devicePixelRatio || 1, 2,
-      Math.sqrt(1200000 / Math.max(1, innerWidth * innerHeight)));
+    // Keep the raster workload bounded on large/high-DPI screens & mobile phones.
+    // CSS still fills the viewport; positions and velocities share the same scale.
+    const isMob = innerWidth <= 640;
+    const maxBudget = isMob ? 520000 : 1200000;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMob ? 1.25 : 2,
+      Math.sqrt(maxBudget / Math.max(1, innerWidth * innerHeight)));
     const W = cv.width = Math.max(1, Math.floor(innerWidth * dpr));
     const H = cv.height = Math.max(1, Math.floor(innerHeight * dpr));
     const cols = ['#25e07d', '#ffbe0b', '#ff3b6b', '#00d4ff', '#a855f7', '#ff6b35', '#ff66c4', '#fde047', '#ffffff'];
     const bits = [];
     const hasSetTransform = typeof ctx.setTransform === 'function';
+    const count = isMob ? 72 : 120;
 
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < count; i++) {
       const cannon = i % 3; // 0: left popper, 1: right popper, 2: center fountain
       const kind = i % 4;   // 0,1: streamer ribbon, 2: square confetti, 3: crisp glint
       const spread = (Math.random() + Math.random() - 1); // bell-curve spread [-1..1]
@@ -6071,7 +6074,7 @@
         if (activeSlot !== slot) return;
         activeSlot = null;
         setPlayBtn(slot, 'idle');
-        $('#duelStatus').textContent = 'Preview unavailable right now — you can still guess!';
+        $('#duelStatus').textContent = I18N ? tr('duelPreviewUnavail') : 'Preview unavailable right now — you can still guess!';
       });
       sp.audio = a;
       return sp;
@@ -6136,10 +6139,10 @@
         setPlayBtn(slot, 'idle');
         if (err && err.name === 'NotAllowedError') {
           if (isHover) failedHoverSlug = song.slug;
-          else $('#duelStatus').textContent = 'Browser paused audio — tap ▶ again to listen.';
+          else $('#duelStatus').textContent = I18N ? tr('duelAudioPaused') : 'Browser paused audio — tap ▶ again to listen.';
         } else {
           if (isHover) failedHoverSlug = song.slug;
-          $('#duelStatus').textContent = 'Preview unavailable right now — you can still guess!';
+          $('#duelStatus').textContent = I18N ? tr('duelPreviewUnavail') : 'Preview unavailable right now — you can still guess!';
         }
       }
     }
@@ -8492,16 +8495,17 @@
 
   function applyDeepLink() {
     const hash = location.hash || '';
+    const rawPath = String((locObj() && locObj().pathname) || '/');
     const slug = currentRouteSlug();
+    if (/^\/es(\/|$)/i.test(rawPath) && I18N && settings.lang !== 'es') {
+      settings.lang = I18N.set('es', localStorage);
+      renderSettings();
+      applyLanguage();
+    }
     if (hash.startsWith('#mg=') && window.TuneUpDailyUI && typeof window.TuneUpDailyUI.openMiniChallenge === 'function') {
       if (window.TuneUpDailyUI.openMiniChallenge(hash)) return true;
     }
     if (slug === 'es') {
-      if (I18N && settings.lang !== 'es') {
-        settings.lang = I18N.set('es', localStorage);
-        renderSettings();
-        applyLanguage();
-      }
       if ($('#lobby') && $('#lobby').hidden) UI.lobby({ skipRoute: true });
       if (typeof document !== 'undefined') document.title = DEFAULT_TITLE_ES;
       return true;

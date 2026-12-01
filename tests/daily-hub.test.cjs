@@ -316,6 +316,13 @@ test('Wave 99 files are wired in index.html, sw.js, and tools/build-cloudflare.c
   const correctPopBlock = lcss.match(/@keyframes mgCorrectPop\{[\s\S]*?\n\}/);
   assert.ok(correctPopBlock, 'mgCorrectPop keyframes must exist');
   assert.doesNotMatch(correctPopBlock[0], /border-color/, 'mgCorrectPop must stay pure GPU transform without border-color repaints');
+  const wheelSuspBlock = lcss.match(/@keyframes dhWheelSuspense\{[\s\S]*?\n\}/);
+  assert.ok(wheelSuspBlock, 'dhWheelSuspense keyframes must exist');
+  assert.doesNotMatch(wheelSuspBlock[0], /filter:/, 'dhWheelSuspense must not animate filter on spinning wheel');
+  const flPulseBlock = lcss.match(/@keyframes mgFlPulse\{[\s\S]*?\n\}/);
+  assert.ok(flPulseBlock, 'mgFlPulse keyframes must exist');
+  assert.doesNotMatch(flPulseBlock[0], /box-shadow/, 'mgFlPulse must stay GPU composited without box-shadow repaints');
+  assert.match(css, /\.dh-wheel-rim\.is-spinning/, 'ambient aurora must pause during Daily Spin Wheel rotation');
   assert.match(app, /function popUiFloat\(/);
   assert.match(app, /renderAgBoard\(true\)/);
   assert.match(css, /\.glow\{[\s\S]*z-index:0;\s*isolation:isolate/);

@@ -114,7 +114,11 @@ test('Cloudflare bundle uses its own URLs, isolates APIs, and preserves the orig
         assert.ok(pageHtml.includes('hreflang="en"'), `${fname} must include hreflang="en"`);
         assert.ok(pageHtml.includes('hreflang="es"'), `${fname} must include hreflang="es"`);
         assert.ok(pageHtml.includes('hreflang="x-default"'), `${fname} must include hreflang="x-default"`);
-        assert.match(pageHtml, /href="\/?layout\.css\?v=[0-9a-f]{8}"/, `${fname} must version layout.css with content hash`);
+        assert.match(pageHtml, /href="\/styles\.css\?v=[0-9a-f]{8}"/, `${fname} must use root-absolute versioned styles.css so nested /es/* routes work`);
+        assert.match(pageHtml, /href="\/layout\.css\?v=[0-9a-f]{8}"/, `${fname} must use root-absolute versioned layout.css`);
+        assert.match(pageHtml, /src="\/app\.js\?v=[0-9a-f]{8}"/, `${fname} must use root-absolute versioned app.js`);
+        assert.ok(pageHtml.includes('register("/sw.js"'), `${fname} must register root-absolute /sw.js`);
+        assert.ok(pageHtml.includes('data-src="neutral"'), `${fname} must not corrupt data-src attribute`);
       } else {
         assert.ok(!pageHtml.includes('hreflang="x-default"'), `${fname} must not leak homepage hreflang`);
         assert.match(pageHtml, /href="\/styles\.css\?v=[0-9a-f]{8}"/, `${fname} must use root-absolute versioned styles.css`);

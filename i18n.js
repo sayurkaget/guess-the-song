@@ -550,7 +550,17 @@
       plChalKicker: 'Playlist Quiz',
       plChalTitle: 'Playlist challenge',
       plChalRules: '{n} songs from the same playlist. Five tries each:<br>0.1s → 0.5s → 2s → 8s → 15s.',
-      plChalFriendScored: 'Your friend scored {s}/{t} on this playlist. Can you beat them?'
+      plChalFriendScored: 'Your friend scored {s}/{t} on this playlist. Can you beat them?',
+      customLoadingArtist: 'Loading {name}…',
+      customLoadArtistErr: 'Could not load that artist. Try another.',
+      customTooFewTracks: 'Only {n} original tracks found — need at least {min}. Try another artist.',
+      chDuelLoadErr: 'Could not load the tracks from this duel link. Ask your friend for a new link.',
+      chArtistLoadErr: 'Could not load the artist from this challenge link. Ask your friend for a new link.',
+      chLoading: 'Loading your challenge…',
+      chRunLoadErr: 'Could not load all songs in this challenge. Check your connection or try again. A preview may no longer be available.',
+      chSongLoadErr: 'Could not load this exact song. Check your connection or try again. The preview may no longer be available.',
+      duelPreviewUnavail: 'Preview unavailable right now — you can still guess!',
+      duelAudioPaused: 'Browser paused audio — tap ▶ again to listen.'
     },
     es: {
       // Lobby
@@ -1096,7 +1106,17 @@
       plChalKicker: 'Quiz de Playlist',
       plChalTitle: 'Reto de playlist',
       plChalRules: '{n} canciones de la misma playlist. Cinco intentos cada una:<br>0,1s → 0,5s → 2s → 8s → 15s.',
-      plChalFriendScored: 'Tu amigo logró {s}/{t} en esta playlist. ¿Puedes superarlo?'
+      plChalFriendScored: 'Tu amigo logró {s}/{t} en esta playlist. ¿Puedes superarlo?',
+      customLoadingArtist: 'Cargando {name}…',
+      customLoadArtistErr: 'No se pudo cargar ese artista. Prueba con otro.',
+      customTooFewTracks: 'Solo se encontraron {n} canciones originales — se necesitan al menos {min}. Prueba otro artista.',
+      chDuelLoadErr: 'No se pudieron cargar las canciones de este enlace de duelo. Pide un nuevo enlace a tu amigo.',
+      chArtistLoadErr: 'No se pudo cargar el artista de este enlace de reto. Pide un nuevo enlace a tu amigo.',
+      chLoading: 'Cargando tu reto…',
+      chRunLoadErr: 'No se pudieron cargar todas las canciones de este reto. Revisa tu conexión o inténtalo de nuevo.',
+      chSongLoadErr: 'No se pudo cargar esta canción exacta. Revisa tu conexión o inténtalo de nuevo.',
+      duelPreviewUnavail: 'Vista previa no disponible ahora — ¡aún puedes adivinar!',
+      duelAudioPaused: 'El navegador pausó el audio — toca ▶ otra vez para escuchar.'
     }
   };
 
