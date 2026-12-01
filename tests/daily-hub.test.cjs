@@ -327,6 +327,7 @@ test('Wave 99 files are wired in index.html, sw.js, and tools/build-cloudflare.c
   assert.match(html, /id="setVibe"/, 'Settings modal must include Dynamic album color switch');
   assert.match(css, /body\[data-vibe="on"\] \.vibe-wash/, 'styles.css must activate vibe-wash when data-vibe="on"');
   assert.match(lcss, /body\[data-vibe="on"\] \.mg-fl-trackbar/, 'layout.css must tint Finish the Lyric under Dynamic Spotify Vibe');
+  assert.match(lcss, /body\[data-vibe="on"\] #resultModal \.reveal\.win #next/, 'layout.css must tint Classic/Daily Reveal card & Next button under Dynamic Spotify Vibe');
   assert.match(app, /function setAmbientArt\(/, 'app.js must define Dynamic Spotify Vibe extractor');
   assert.match(mg, /bridge\.setAmbientArt/, 'mini-games.js must wire Dynamic Spotify Vibe on Finish the Lyric and reveals');
   assert.match(app, /function popUiFloat\(/);

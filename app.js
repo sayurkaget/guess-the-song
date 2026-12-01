@@ -3696,6 +3696,7 @@
     const ticket = ++summaryEpoch;
     summaryKey = key;
     setSummaryBtnState(key, 'loading');
+    if (song.art) setAmbientArt(song.art);
 
     try {
       let preview = (song.pre && song.pre.preview) || '';
