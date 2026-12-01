@@ -283,6 +283,7 @@
         st.removeProperty('--vibe-hex');
         st.removeProperty('--vibe-deep-rgb');
         st.removeProperty('--vibe-ink');
+        st.removeProperty('--vibe-text');
       }
       return;
     }
@@ -291,6 +292,7 @@
       st.setProperty('--vibe-hex', pal.hex);
       st.setProperty('--vibe-deep-rgb', pal.deep);
       st.setProperty('--vibe-ink', pal.ink);
+      st.setProperty('--vibe-text', pal.text || pal.hex);
     }
     if (document.body.dataset) document.body.dataset.vibe = 'on';
   }
@@ -347,24 +349,32 @@
           for (const b of buckets.values()) if (!best || b.w > best.w) best = b;
           let pal;
           if (!best || best.w <= 0) {
-            pal = { rgb: '148,163,184', hex: '#cbd5e1', deep: '30,41,59', ink: '#081018' };
+            pal = { rgb: '148,163,184', hex: '#cbd5e1', deep: '30,41,59', ink: '#081018', text: '#e2e8f0' };
           } else {
             const raw = [best.r / best.w, best.g / best.w, best.b / best.w];
             let [h, s, l] = rgbToHsl(raw[0], raw[1], raw[2]);
             if (s < 0.10) {
-              pal = { rgb: '148,163,184', hex: '#cbd5e1', deep: '30,41,59', ink: '#081018' };
+              pal = { rgb: '148,163,184', hex: '#cbd5e1', deep: '30,41,59', ink: '#081018', text: '#e2e8f0' };
             } else {
               s = Math.min(0.86, Math.max(0.46, s * 1.12));
-              l = Math.min(0.60, Math.max(0.46, l));
-              const [R, G, B] = hslToRgb(h, s, l);
+              l = Math.min(0.60, Math.max(0.48, l));
+              let [R, G, B] = hslToRgb(h, s, l);
+              let lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
+              if (lum < 0.24) {
+                l = Math.min(0.62, l + 0.09);
+                [R, G, B] = hslToRgb(h, Math.min(0.88, s), l);
+                lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
+              }
               const [dR, dG, dB] = hslToRgb(h, Math.min(0.75, s * 0.9), 0.16);
-              const lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
+              const [tR, tG, tB] = hslToRgb(h, Math.min(0.92, Math.max(0.62, s)), Math.max(0.72, Math.min(0.82, l + 0.16)));
               const hex = '#' + [R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('');
+              const text = '#' + [tR, tG, tB].map((v) => v.toString(16).padStart(2, '0')).join('');
               pal = {
                 rgb: R + ',' + G + ',' + B,
                 hex,
                 deep: dR + ',' + dG + ',' + dB,
-                ink: lum > 0.44 ? '#06130d' : '#ffffff'
+                ink: lum > 0.44 ? '#06130d' : '#ffffff',
+                text
               };
             }
           }
@@ -3871,7 +3881,11 @@
     const ticket = ++summaryEpoch;
     summaryKey = key;
     setSummaryBtnState(key, 'loading');
-    if (song.art) setAmbientArt(song.art);
+    if (song.art) {
+      setAmbientArt(song.art);
+      const activeBg = key.startsWith('duel:') ? $('#artBgDuel') : $('#artBgRun');
+      if (activeBg) { activeBg.style.backgroundImage = 'url("' + song.art + '")'; activeBg.classList.add('on'); }
+    }
 
     try {
       let preview = (song.pre && song.pre.preview) || '';
@@ -4163,8 +4177,17 @@
 
     /* --- panggung --- */
     playState(s) {
+      const wasPlaying = this.play && this.play.dataset && this.play.dataset.s === 'playing';
       this.play.dataset.s = s;
       this.play.classList.toggle('playing', s === 'playing');
+      const wrap = this.play && this.play.parentElement;
+      if (wrap && wrap.classList && s === 'playing' && !wasPlaying) {
+        wrap.classList.remove('is-burst');
+        void wrap.offsetWidth;
+        wrap.classList.add('is-burst');
+        clearTimeout(this._burstTid);
+        this._burstTid = setTimeout(() => { wrap.classList.remove('is-burst'); }, 600);
+      }
       this.play.disabled = S.loading || S.audioFailed || !S.meta || (s === 'loading' && !playing);
       this.play.setAttribute('aria-busy', String(s === 'loading'));
       this.play.setAttribute('aria-label',
@@ -4730,6 +4753,7 @@
           trackId: r.trackId || (cat && cat.trackId) || null,
           title: r.title,
           artist: r.artist,
+          art,
           pre: (cat && cat.pre) || null,
         });
         const at = r.guesses.findIndex((g) => g.t === 'right');
@@ -4795,10 +4819,13 @@
       }
 
       // latar dari sampul playlist (mode Spotify) atau lagu terakhir yang berhasil ditebak
+      if (typeof warmAmbientArt === 'function') stageArtsAll.forEach((u) => warmAmbientArt(u));
       const menang = S.stages.filter((x) => x && x.won);
       const seed = menang.length ? menang[menang.length - 1] : null;
       const art = (S.custom && S.custom.kind === 'spotify' && S.custom.cover)
-        || (seed && ((findSong(seed.slug) || {}).art || (S.runChallenge && (S.runChallenge.songs.find((x) => x.slug === seed.slug) || {}).art)));
+        || (seed && ((findSong(seed.slug) || {}).art || (S.runChallenge && (S.runChallenge.songs.find((x) => x.slug === seed.slug) || {}).art)))
+        || stageArtsAll[0]
+        || '';
       const bgr = $('#artBgRun');
       if (art) { bgr.style.backgroundImage = 'url("' + art + '")'; bgr.classList.add('on'); setAmbientArt(art); }
       else { bgr.classList.remove('on'); clearAmbientArt(); }

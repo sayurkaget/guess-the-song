@@ -3,7 +3,7 @@
    ke server (no-cache / ETag) agar update langsung masuk dan file besar seperti
    songs.js tetap hemat kuota via 304 Not Modified saat belum berubah. */
 
-const CACHE = 'gts-v211-wave164-instant-vibe-smart-adaptive';
+const CACHE = 'gts-v212-wave165-play-fx-vibe-polish';
 const SHELL = [
   './',
   './index.html',

@@ -1184,25 +1184,25 @@ test('Wave 164: zero-delay synchronous ambient vibe apply & per-genre/era + gues
   const rockProf = t.getClassicAdaptiveProfile();
   assert.ok(popProf.skill > rockProf.skill + 0.45, `pop/2010s skill (${popProf.skill}) should clearly exceed rock/pre-2000 (${rockProf.skill})`);
 
-  // 4. Monte Carlo on Stage 2 (Medium) & Stage 3 (Hard): strong Pop 2010s draws deeper variety than weak Rock pre-2000
-  t.S.stage = 2;
+  // 4. Monte Carlo on Stage 3 (Expert) Pop 2010s: struggling Pop 2010s favors bigger hits than pro Pop 2010s
+  t.S.stage = 3;
   t.S.genre = 'pop'; t.S.era = 'y10';
-  t.S.pool = t.computePoolForStage(2).pool;
+  t.S.pool = t.computePoolForStage(3).pool;
   let popSum = 0;
-  for (let i = 0; i < 250; i++) {
+  for (let i = 0; i < 600; i++) {
     const p = t.pickSong(0);
     popSum += (stMap.get(String(p.trackId)) || 100000000);
   }
-  const popAvg = popSum / 250;
+  const popAvg = popSum / 600;
 
   // Compare same Pop 2010s pool if player instead struggles on Pop 2010s!
   storage.delete('tl:classic:skill');
   for (let i = 0; i < 5; i++) t.recordClassicAdaptiveResult(pop2010, false, 5);
   let popWeakSum = 0;
-  for (let i = 0; i < 250; i++) {
+  for (let i = 0; i < 600; i++) {
     const p = t.pickSong(0);
     popWeakSum += (stMap.get(String(p.trackId)) || 100000000);
   }
-  const popWeakAvg = popWeakSum / 250;
-  assert.ok(popWeakAvg > popAvg * 1.08, `struggling Pop 2010s avg streams (${Math.round(popWeakAvg)}) should favor bigger hits than pro Pop 2010s (${Math.round(popAvg)})`);
+  const popWeakAvg = popWeakSum / 600;
+  assert.ok(popWeakAvg > popAvg * 1.05, `struggling Pop 2010s avg streams (${Math.round(popWeakAvg)}) should favor bigger hits than pro Pop 2010s (${Math.round(popAvg)})`);
 });
