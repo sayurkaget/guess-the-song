@@ -204,7 +204,7 @@
   };
 
   // Pengaturan pemain (tersimpan di browser). Semua default-nya aktif.
-  const SET_KEYS = { autoplay: 'tl:set:autoplay', sfx: 'tl:set:sfx', hover: 'tl:duel:hoverPlay', anim: 'tl:set:anim', lang: 'tl:set:lang' };
+  const SET_KEYS = { autoplay: 'tl:set:autoplay', sfx: 'tl:set:sfx', hover: 'tl:duel:hoverPlay', anim: 'tl:set:anim', vibe: 'tl:set:vibe', lang: 'tl:set:lang' };
   const I18N = window.TuneUpI18n || null;
   const tr = (key, vars) => (I18N ? I18N.t(key, vars) : key);
   const genreLabel = (k) => (I18N && k === 'all' ? tr('allGenres') : I18N && k === 'lain' ? tr('otherGenre') : (GENRES[k] || k));
@@ -214,6 +214,7 @@
     sfx: LS.get(SET_KEYS.sfx, true) !== false,
     hover: LS.get(SET_KEYS.hover, true) !== false,
     anim: LS.get(SET_KEYS.anim, true) !== false,
+    vibe: LS.get(SET_KEYS.vibe, true) !== false,
     lang: I18N ? I18N.load(localStorage) : 'en'
   };
   function applyAnimSetting() {
@@ -226,6 +227,178 @@
     }
   }
   applyAnimSetting();
+
+  /* Dynamic Spotify Vibe — extracts dominant album color on a single 16x16 canvas */
+  const ambientCache = new Map();
+  let ambientReqId = 0;
+  let activeAmbientUrl = '';
+  let ambientCanvas = null;
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [Math.round(hue(h + 1 / 3) * 255), Math.round(hue(h) * 255), Math.round(hue(h - 1 / 3) * 255)];
+  }
+  function applyAmbientPalette(pal) {
+    if (typeof document === 'undefined' || !document.body || !document.body.style) return;
+    const st = document.body.style;
+    if (!pal || !settings.vibe) {
+      if (typeof document.body.removeAttribute === 'function') document.body.removeAttribute('data-vibe');
+      else if (document.body.dataset) delete document.body.dataset.vibe;
+      if (typeof st.removeProperty === 'function') {
+        st.removeProperty('--vibe-rgb');
+        st.removeProperty('--vibe-hex');
+        st.removeProperty('--vibe-deep-rgb');
+        st.removeProperty('--vibe-ink');
+      }
+      return;
+    }
+    if (typeof st.setProperty === 'function') {
+      st.setProperty('--vibe-rgb', pal.rgb);
+      st.setProperty('--vibe-hex', pal.hex);
+      st.setProperty('--vibe-deep-rgb', pal.deep);
+      st.setProperty('--vibe-ink', pal.ink);
+    }
+    if (document.body.dataset) document.body.dataset.vibe = 'on';
+  }
+  function clearAmbientArt() {
+    ambientReqId++;
+    activeAmbientUrl = '';
+    applyAmbientPalette(null);
+  }
+  function extractAmbientPalette(rawUrl) {
+    const url = String(rawUrl || '').trim();
+    if (!url) return Promise.resolve(null);
+    let sampleUrl = url.replace(/\/\d+x\d+bb\.(jpg|png|webp)(\?.*)?$/i, (m, ext, qs) => {
+      return (m.startsWith('/100x100bb.') ? '/96x96bb.' : '/100x100bb.') + ext + (qs || '');
+    });
+    if (ambientCache.has(sampleUrl)) return Promise.resolve(ambientCache.get(sampleUrl));
+    if (typeof Image !== 'function' || typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      let done = false;
+      const finish = (val) => {
+        if (done) return;
+        done = true;
+        resolve(val);
+      };
+      const tid = setTimeout(() => finish(null), 4500);
+      img.onload = () => {
+        clearTimeout(tid);
+        try {
+          if (!ambientCanvas) {
+            ambientCanvas = document.createElement('canvas');
+            ambientCanvas.width = 16;
+            ambientCanvas.height = 16;
+          }
+          const ctx = ambientCanvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) { finish(null); return; }
+          ctx.clearRect(0, 0, 16, 16);
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const data = ctx.getImageData(0, 0, 16, 16).data;
+          const buckets = new Map();
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 180) continue;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const [h, s, l] = rgbToHsl(r, g, b);
+            if (l < 0.09 || l > 0.92) continue;
+            const weight = 0.22 + s * s * 4.6 + (1 - Math.abs(l - 0.5) * 1.35);
+            const bin = Math.floor(h * 18) % 18;
+            const cur = buckets.get(bin) || { w: 0, r: 0, g: 0, b: 0 };
+            cur.w += weight; cur.r += r * weight; cur.g += g * weight; cur.b += b * weight;
+            buckets.set(bin, cur);
+          }
+          let best = null;
+          for (const b of buckets.values()) if (!best || b.w > best.w) best = b;
+          let pal;
+          if (!best || best.w <= 0) {
+            pal = { rgb: '148,163,184', hex: '#cbd5e1', deep: '30,41,59', ink: '#081018' };
+          } else {
+            const raw = [best.r / best.w, best.g / best.w, best.b / best.w];
+            let [h, s, l] = rgbToHsl(raw[0], raw[1], raw[2]);
+            if (s < 0.10) {
+              pal = { rgb: '148,163,184', hex: '#cbd5e1', deep: '30,41,59', ink: '#081018' };
+            } else {
+              s = Math.min(0.86, Math.max(0.46, s * 1.12));
+              l = Math.min(0.60, Math.max(0.46, l));
+              const [R, G, B] = hslToRgb(h, s, l);
+              const [dR, dG, dB] = hslToRgb(h, Math.min(0.75, s * 0.9), 0.16);
+              const lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
+              const hex = '#' + [R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('');
+              pal = {
+                rgb: R + ',' + G + ',' + B,
+                hex,
+                deep: dR + ',' + dG + ',' + dB,
+                ink: lum > 0.44 ? '#06130d' : '#ffffff'
+              };
+            }
+          }
+          if (ambientCache.size >= 160) {
+            const oldest = ambientCache.keys().next().value;
+            ambientCache.delete(oldest);
+          }
+          ambientCache.set(sampleUrl, pal);
+          finish(pal);
+        } catch (e) {
+          finish(null);
+        }
+      };
+      img.onerror = () => { clearTimeout(tid); finish(null); };
+      img.src = sampleUrl;
+    });
+  }
+  function setAmbientArt(url) {
+    const clean = String(url || '').trim();
+    const sameActive = clean && clean === activeAmbientUrl && typeof document !== 'undefined' && document.body && document.body.dataset && document.body.dataset.vibe === 'on';
+    if (sameActive && settings.vibe) return;
+    activeAmbientUrl = clean;
+    if (!clean || !settings.vibe) {
+      ambientReqId++;
+      applyAmbientPalette(null);
+      return;
+    }
+    const req = ++ambientReqId;
+    extractAmbientPalette(clean).then((pal) => {
+      if (req !== ambientReqId || !settings.vibe) return;
+      applyAmbientPalette(pal);
+    });
+  }
+  function applyVibeSetting() {
+    if (!settings.vibe) {
+      ambientReqId++;
+      applyAmbientPalette(null);
+    } else if (activeAmbientUrl) {
+      setAmbientArt(activeAmbientUrl);
+    }
+  }
   let syncDuelHover = null;
   let syncDuelLang = null;
   let syncArtistLang = null;
@@ -1674,6 +1847,7 @@
     const me = ++S.epoch;
     lastStreak = null;
     stopAudio();
+    if (typeof clearAmbientArt === 'function') clearAmbientArt();
     $('#retrySong').hidden = true;
     $('#resultRetry').hidden = true;
     S.audioFailed = false;
@@ -1812,7 +1986,7 @@
             const img = $('#cover');
             if (img) img.src = hd;
             const bg = $('#artBg');
-            if (bg) { bg.style.backgroundImage = 'url("' + hd + '")'; bg.classList.add('on'); }
+            if (bg) { bg.style.backgroundImage = 'url("' + hd + '")'; bg.classList.add('on'); setAmbientArt(hd); }
           }
         }
       })
@@ -3890,6 +4064,7 @@
       stopAudio();
       if (stopDuel) stopDuel();
       if (stopArtistGame) stopArtistGame();
+      clearAmbientArt();
       $('#challengeIntro').hidden = true;
       if (S.custom || S.challenge || S.runChallenge || S.daily) { S.custom = null; S.challenge = null; S.runChallenge = null; S.daily = null; switchRun(); }   // keluar dari mode kustom, pulihkan sesi katalog
       S.epoch++;                       // batalkan pemuatan yang masih berjalan
@@ -4256,8 +4431,8 @@
         [m.artist || sg.artist, m.album, m.year].filter(Boolean).join(' · ');
 
       const bg = $('#artBg');
-      if (m.art) { bg.style.backgroundImage = 'url("' + m.art + '")'; bg.classList.add('on'); }
-      else bg.classList.remove('on');
+      if (m.art) { bg.style.backgroundImage = 'url("' + m.art + '")'; bg.classList.add('on'); setAmbientArt(m.art); }
+      else { bg.classList.remove('on'); clearAmbientArt(); }
 
       const link = $('#listen');
       if (m.link) { link.href = m.link; link.hidden = false; } else link.hidden = true;
@@ -4449,8 +4624,8 @@
       const art = (S.custom && S.custom.kind === 'spotify' && S.custom.cover)
         || (seed && ((findSong(seed.slug) || {}).art || (S.runChallenge && (S.runChallenge.songs.find((x) => x.slug === seed.slug) || {}).art)));
       const bgr = $('#artBgRun');
-      if (art) { bgr.style.backgroundImage = 'url("' + art + '")'; bgr.classList.add('on'); }
-      else bgr.classList.remove('on');
+      if (art) { bgr.style.backgroundImage = 'url("' + art + '")'; bgr.classList.add('on'); setAmbientArt(art); }
+      else { bgr.classList.remove('on'); clearAmbientArt(); }
 
       if (dailyHubSongCb && S.daily) {
         const st0 = S.stages[0];
@@ -5236,7 +5411,9 @@
     sync('#setSfx', settings.sfx);
     sync('#setHover', settings.hover);
     sync('#setAnim', settings.anim);
+    sync('#setVibe', settings.vibe);
     applyAnimSetting();
+    applyVibeSetting();
     const langSeg = $('#setLangSeg');
     if (langSeg && typeof langSeg.querySelectorAll === 'function') {
       langSeg.querySelectorAll('[data-lang]').forEach((b) => {
@@ -5309,7 +5486,9 @@
     settings.sfx = LS.get(SET_KEYS.sfx, true) !== false;
     settings.hover = LS.get(SET_KEYS.hover, true) !== false;
     settings.anim = LS.get(SET_KEYS.anim, true) !== false;
+    settings.vibe = LS.get(SET_KEYS.vibe, true) !== false;
     applyAnimSetting();
+    applyVibeSetting();
     settings.lang = I18N ? I18N.load(localStorage) : 'en';
     S.genre = normalizeMulti(LS.get('tl:genre', 'all'), GENRE_KEYS);
     S.era = normalizeMulti(LS.get('tl:era', 'all'), ERA_KEYS);
@@ -5449,6 +5628,15 @@
       renderSettings();
       refreshBackupPreview();
       toast(I18N ? tr(settings.anim ? 'toastAnimOn' : 'toastAnimOff') : (settings.anim ? 'Animations on' : 'Animations off'));
+    };
+  }
+  if ($('#setVibe')) {
+    $('#setVibe').onclick = () => {
+      settings.vibe = !settings.vibe;
+      LS.set(SET_KEYS.vibe, settings.vibe);
+      renderSettings();
+      refreshBackupPreview();
+      toast(I18N ? tr(settings.vibe ? 'toastVibeOn' : 'toastVibeOff') : (settings.vibe ? 'Dynamic album color on' : 'Dynamic album color off'));
     };
   }
   if ($('#achToast')) {
@@ -6053,6 +6241,7 @@
         if (location.hash.startsWith('#duel=')) history.replaceState(null, '', location.pathname + location.search);
       }
       stopDuelAudio();
+      clearAmbientArt();
     };
     duelEnded = () => ds.over;
 
@@ -6126,6 +6315,7 @@
         }
         setPlayBtn(slot, 'playing');
         $('#duelStatus').textContent = '';
+        if (song && song.art) setAmbientArt(song.art);
         claimAudioFocus({
           title: song.title || 'TuneUp',
           artist: song.artist || 'Music Duel',
@@ -6231,6 +6421,7 @@
       $('#duelSubA').hidden = !mA.sub;
 
       setSafeArt($('#duelArtB'), b.art, b.title + ' by ' + b.artist);
+      if (b && b.art) setAmbientArt(b.art);
       $('#duelTitleB').textContent = b.title;
       $('#duelArtistB').textContent = b.artist;
       $('#duelYearB').textContent = '?';
@@ -6342,8 +6533,8 @@
       renderRunFan($('#duelFan'), fanArts);
       const bgr = $('#artBgDuel');
       if (bgr) {
-        if (fanArts[0]) { bgr.style.backgroundImage = 'url("' + fanArts[0] + '")'; bgr.classList.add('on'); }
-        else bgr.classList.remove('on');
+        if (fanArts[0]) { bgr.style.backgroundImage = 'url("' + fanArts[0] + '")'; bgr.classList.add('on'); setAmbientArt(fanArts[0]); }
+        else { bgr.classList.remove('on'); clearAmbientArt(); }
       }
       const duelNudge = $('#duelDailyNudge');
       if (duelNudge) {
@@ -7016,6 +7207,7 @@
           history.replaceState(null, '', location.pathname + location.search);
         }
       }
+      clearAmbientArt();
     };
 
     async function playArtistTrack(song, kind, isAuto = false) {
@@ -7172,11 +7364,13 @@
       syncAgHints();
 
       const banner = $('#agResultBanner');
+      if (!ag.done) clearAmbientArt();
       if (banner && ag.target) {
         banner.hidden = !ag.done;
         if (ag.done) {
           banner.dataset.won = ag.won ? '1' : '0';
           setSafeArt($('#agResultArt'), ag.target.art, ag.target.name);
+          if (ag.target.art) setAmbientArt(ag.target.art);
           const hUsed = ag.hints.length;
           if (ag.won) {
             $('#agVerdict').textContent = I18N
@@ -9134,6 +9328,8 @@
       syncBadges: (notify) => syncBadges(!!notify),
       isSfxOn: () => settings.sfx !== false,
       isAnimOn: () => settings.anim !== false,
+      setAmbientArt: (url) => setAmbientArt(url),
+      clearAmbientArt: () => clearAmbientArt(),
       getLang: () => settings.lang || 'en',
       getDay: () => (window.DailyGame ? window.DailyGame.day() : new Date().toISOString().slice(0, 10)),
       getRemaining: () => (window.DailyGame ? window.DailyGame.remaining() : '')

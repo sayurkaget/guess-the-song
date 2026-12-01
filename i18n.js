@@ -184,6 +184,10 @@
       setAnimDesc: 'Confetti, spinning vinyl & smooth effects (even if OS animations are off)',
       toastAnimOn: 'Animations on',
       toastAnimOff: 'Animations off',
+      setVibeLbl: 'Dynamic album color',
+      setVibeDesc: "Match background & accents to the active song's cover (Spotify style)",
+      toastVibeOn: 'Dynamic album color on',
+      toastVibeOff: 'Dynamic album color off',
       setBackupTitle: 'Backup & transfer',
       setBackupNote: 'No account needed. Copy your code, then paste it on another browser or device to bring over your stats, streaks, and Daily history.',
       setBackupCodeLbl: 'Backup code',
@@ -740,6 +744,10 @@
       setAnimDesc: 'Confeti, vinilo girando y efectos fluidos (incluso si el sistema los reduce)',
       toastAnimOn: 'Animaciones activadas',
       toastAnimOff: 'Animaciones desactivadas',
+      setVibeLbl: 'Color ambiental del álbum',
+      setVibeDesc: 'Adapta el fondo y los acentos a la portada de la canción (estilo Spotify)',
+      toastVibeOn: 'Color ambiental activado',
+      toastVibeOff: 'Color ambiental desactivado',
       setBackupTitle: 'Respaldo y transferencia',
       setBackupNote: 'Sin cuenta. Copia tu código y pégalo en otro navegador o dispositivo para trasladar tus estadísticas, rachas e historial diario.',
       setBackupCodeLbl: 'Código de respaldo',
@@ -1263,6 +1271,8 @@
     setText($('#setHoverDesc'), 'setHoverDesc');
     setText($('#setAnimLbl'), 'setAnimLbl');
     setText($('#setAnimDesc'), 'setAnimDesc');
+    setText($('#setVibeLbl'), 'setVibeLbl');
+    setText($('#setVibeDesc'), 'setVibeDesc');
     setText($('#setBackupTitle'), 'setBackupTitle');
     setText($('#setBackupNote'), 'setBackupNote');
     setText($('#setBackupCodeLbl'), 'setBackupCodeLbl');

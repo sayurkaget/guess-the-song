@@ -45,6 +45,19 @@ body{
   position:fixed; inset:0; z-index:0; isolation:isolate; contain:strict; transform:translateZ(0); pointer-events:none; overflow:hidden;
   background:linear-gradient(180deg,var(--bg2),var(--bg) 60%);
 }
+.vibe-wash{
+  position:absolute; inset:0; pointer-events:none; opacity:0;
+  transition:opacity .55s ease;
+  background:
+    radial-gradient(115% 78% at 18% 0%,rgba(var(--vibe-rgb,var(--acc-rgb)),.36),transparent 62%),
+    radial-gradient(90% 72% at 88% 96%,rgba(var(--vibe-rgb,var(--acc-rgb)),.18),transparent 64%),
+    linear-gradient(180deg,rgba(var(--vibe-deep-rgb,8,23,15),.54) 0%,transparent 72%);
+}
+body[data-vibe="on"] .vibe-wash{opacity:1}
+body[data-vibe="on"] .glow::before{
+  background:radial-gradient(circle,rgba(var(--vibe-rgb,var(--acc-rgb)),.46),transparent 68%);
+}
+body[data-anim="off"] .vibe-wash{transition:none}
 .glow::before,.glow::after{
   content:""; position:absolute; border-radius:50%;
   opacity:.5;

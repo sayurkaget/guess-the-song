@@ -4987,3 +4987,107 @@ body[data-anim="off"] .is-fx-lose,
 body[data-anim="off"] .is-fx-correct,
 body[data-anim="off"] .is-fx-wrong,
 body[data-anim="off"] .is-fx-near{animation:none !important}
+
+/* ====== Dynamic Spotify Vibe (Ambient Album Color — "Spotify" Intensity) ====== */
+body[data-vibe="on"] .logo span{
+  color:var(--vibe-hex,var(--acc));
+  transition:color .5s ease;
+}
+body[data-vibe="on"] .mg-stage-card{
+  border-color:rgba(var(--vibe-rgb,var(--acc-rgb)),.36);
+  background:
+    radial-gradient(110% 72% at 15% 0%,rgba(var(--vibe-rgb,var(--acc-rgb)),.18),transparent 62%),
+    linear-gradient(180deg,rgba(var(--vibe-deep-rgb,8,23,15),.52),rgba(8,19,14,.92) 72%);
+  transition:border-color .5s ease,background .55s ease;
+}
+body[data-vibe="on"] .mg-fl-trackbar{
+  background:linear-gradient(135deg,rgba(var(--vibe-rgb,244,91,154),.18),rgba(255,255,255,.03));
+  border-color:rgba(var(--vibe-rgb,244,91,154),.38);
+}
+body[data-vibe="on"] .mg-fl-playbtn{
+  border-color:rgba(var(--vibe-rgb,244,91,154),.52);
+  background:rgba(var(--vibe-rgb,244,91,154),.18);
+  color:#fff;
+}
+body[data-vibe="on"] .mg-fl-playbtn:hover{
+  background:rgba(var(--vibe-rgb,244,91,154),.30);
+  border-color:var(--vibe-hex,#ff8cbe);
+}
+body[data-vibe="on"] .mg-fl-playbtn[data-state="playing"]{
+  background:var(--vibe-hex,#f45b9a);
+  border-color:var(--vibe-hex,#ff8cbe);
+  color:var(--vibe-ink,#06130d);
+  box-shadow:0 0 18px rgba(var(--vibe-rgb,244,91,154),.38);
+}
+body[data-vibe="on"] .mg-fl-prog-fill{
+  background:var(--vibe-hex,#f45b9a);
+}
+body[data-vibe="on"] .mg-fl-sheet{
+  background:linear-gradient(180deg,rgba(var(--vibe-deep-rgb,10,20,16),.46),rgba(5,12,9,.56));
+  border-color:rgba(var(--vibe-rgb,255,255,255),.22);
+}
+body[data-vibe="on"] .mg-fl-line.is-singing{
+  background:rgba(var(--vibe-rgb,244,91,154),.20);
+}
+body[data-vibe="on"] .mg-fl-blank:not(.is-sealed):not(.is-solved):not(.is-missed){
+  border-color:rgba(var(--vibe-rgb,244,91,154),.78);
+  background:rgba(var(--vibe-rgb,244,91,154),.22);
+  color:#fff;
+}
+body[data-vibe="on"] .mg-fl-blank.is-waiting{
+  border-color:var(--vibe-hex,#ff8cbe);
+  background:rgba(var(--vibe-rgb,244,91,154),.30);
+  box-shadow:0 0 0 3px rgba(var(--vibe-rgb,244,91,154),.22);
+}
+body[data-vibe="on"] .mg-fl-status-pill:not(.is-stopped){
+  color:var(--vibe-hex,#ff9ec7);
+}
+body[data-vibe="on"] .mg-fl-input:focus{
+  border-color:var(--vibe-hex,#f45b9a);
+  background:rgba(var(--vibe-rgb,244,91,154),.10);
+  box-shadow:0 0 0 3px rgba(var(--vibe-rgb,244,91,154),.22);
+}
+body[data-vibe="on"] .mg-fl-submit{
+  background:var(--vibe-hex,#f45b9a);
+  color:var(--vibe-ink,#06130d);
+}
+body[data-vibe="on"] .mg-fl-skip{
+  border-color:rgba(var(--vibe-rgb,244,91,154),.38);
+  background:rgba(var(--vibe-rgb,244,91,154),.10);
+  color:#eef7f1;
+}
+body[data-vibe="on"] .mg-fl-skip:hover{
+  border-color:var(--vibe-hex,#ff8cbe);
+  background:rgba(var(--vibe-rgb,244,91,154),.20);
+}
+body[data-vibe="on"] .mg-pip.is-current{
+  background:var(--vibe-hex,var(--acc));
+  box-shadow:0 0 10px rgba(var(--vibe-rgb,37,224,125),.48);
+}
+body[data-vibe="on"] .mg-reveal-card.is-win{
+  border-color:rgba(var(--vibe-rgb,37,224,125),.44);
+  background:linear-gradient(155deg,rgba(var(--vibe-rgb,37,224,125),.16),rgba(8,20,14,.92));
+}
+body[data-vibe="on"] #duel .duel-card:not(.ok):not(.no){
+  border-color:rgba(var(--vibe-rgb,245,177,61),.24);
+}
+body[data-vibe="on"] #duel #duelB:not(.ok):not(.no){
+  border-color:rgba(var(--vibe-rgb,245,177,61),.42);
+  background:linear-gradient(165deg,rgba(var(--vibe-rgb,245,177,61),.14),rgba(255,255,255,.02));
+}
+body[data-vibe="on"] #duel .duel-card.playing:not(.ok):not(.no){
+  border-color:rgba(var(--vibe-rgb,245,177,61),.68);
+  box-shadow:0 0 28px -12px rgba(var(--vibe-rgb,245,177,61),.52);
+}
+body[data-vibe="on"] #duel .duel-card.playing .duel-art-wrap{
+  box-shadow:0 0 0 2px rgba(var(--vibe-rgb,245,177,61),.82),0 18px 36px -10px rgba(var(--vibe-rgb,245,177,61),.48);
+}
+body[data-vibe="on"] #resultModal .reveal .cover-wrap{
+  box-shadow:0 24px 60px -14px rgba(var(--vibe-rgb,37,224,125),.55);
+}
+body[data-vibe="on"] #agResultBanner{
+  border-color:rgba(var(--vibe-rgb,168,85,247),.45);
+  background:linear-gradient(160deg,rgba(var(--vibe-rgb,168,85,247),.16),rgba(10,18,14,.92));
+}
+body[data-anim="off"] .logo span,
+body[data-anim="off"] .mg-stage-card{transition:none}

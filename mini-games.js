@@ -712,6 +712,7 @@
 
   function showDailyHub(opts) {
     if (bridge && bridge.stopAudio) bridge.stopAudio();
+    if (bridge && bridge.clearAmbientArt) bridge.clearAmbientArt();
     activeDailySlot = null;
     if (!opts || !opts.keepDay) activeHubDay = null;
     hideAllScreens();
@@ -1585,6 +1586,7 @@
     const challenge = (!dailySlot && opts && opts.challenge) ? opts.challenge : null;
     if (bridge && bridge.stopAudio) bridge.stopAudio();
     if (bridge && bridge.undockMiniVolume) bridge.undockMiniVolume();
+    if (bridge && bridge.clearAmbientArt) bridge.clearAmbientArt();
     hideAllScreens();
     const sec = $('#miniGame');
     if (sec) sec.hidden = false;
@@ -1887,6 +1889,7 @@
     }
 
     const artEl = $('#mgRevArt');
+    if (art && bridge && bridge.setAmbientArt) bridge.setAmbientArt(art);
     if (artEl) {
       const safeSvg = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#081a11"/><circle cx="60" cy="60" r="38" fill="none" stroke="rgba(37,224,125,.3)" stroke-width="2"/><circle cx="60" cy="60" r="11" fill="#102b1e" stroke="#25e07d" stroke-width="2"/></svg>'
@@ -3286,7 +3289,7 @@
       `</div>`;
 
     updateFinishTransportUI();
-
+    if (st.art && bridge && bridge.setAmbientArt) bridge.setAmbientArt(st.art);
     const sheet = $('#mgFlSheet');
     const syncBtn = $('#mgFlSyncBtn');
     if (sheet) {
