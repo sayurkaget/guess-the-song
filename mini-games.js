@@ -1849,6 +1849,7 @@
         `</button>`
       : '';
 
+    if (art && bridge && bridge.setAmbientArt) bridge.setAmbientArt(art);
     controls.innerHTML =
       `<div class="mg-reveal-card${won ? ' is-win' : ' is-lose'}">` +
         verdictHtml +
@@ -1889,7 +1890,6 @@
     }
 
     const artEl = $('#mgRevArt');
-    if (art && bridge && bridge.setAmbientArt) bridge.setAmbientArt(art);
     if (artEl) {
       const safeSvg = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#081a11"/><circle cx="60" cy="60" r="38" fill="none" stroke="rgba(37,224,125,.3)" stroke-width="2"/><circle cx="60" cy="60" r="11" fill="#102b1e" stroke="#25e07d" stroke-width="2"/></svg>'
@@ -2025,6 +2025,7 @@
     }
     mgState = st;
     const target = st.target;
+    if (target && target.art && bridge && bridge.warmAmbientArt) bridge.warmAmbientArt(target.art);
     const initGrid = PIXEL_GRIDS[Math.min(PIXEL_GRIDS.length - 1, st.tries)];
     $('#mgSubtitle').textContent = t('Guess the album from its pixelated cover', 'Adivina el álbum por su portada pixelada');
     $('#mgBody').innerHTML =
@@ -2223,6 +2224,7 @@
       else if (!challenge) freeMiniSessions.mv = st;
     }
     mgState = st;
+    if (st.target && st.target.art && bridge && bridge.warmAmbientArt) bridge.warmAmbientArt(st.target.art);
 
     $('#mgSubtitle').textContent = t('Guess the song from 3 music video frames', 'Adivina la canción con 3 escenas del videoclip');
     $('#mgBody').innerHTML =
@@ -2450,6 +2452,7 @@
     }
     mgState = st;
     const { imgUrl, curtains, hasCrop, imgStyle } = st;
+    if (imgUrl && bridge && bridge.warmAmbientArt) bridge.warmAmbientArt(imgUrl);
 
     $('#mgSubtitle').textContent = t('Guess the musician from their hairstyle', 'Adivina al músico por su peinado');
     renderAttemptPips(st.guesses, st.maxTries, false, -1);
@@ -2778,6 +2781,7 @@
       else if (!challenge) freeMiniSessions.lyric = st;
     }
     mgState = st;
+    if (st.art && bridge && bridge.warmAmbientArt) bridge.warmAmbientArt(st.art);
 
     renderAttemptPips(st.guesses, st.maxTries, false, -1);
     renderLyricLines(false);

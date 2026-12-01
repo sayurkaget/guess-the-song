@@ -230,9 +230,17 @@
 
   /* Dynamic Spotify Vibe — extracts dominant album color on a single 16x16 canvas */
   const ambientCache = new Map();
+  const ambientPending = new Map();
   let ambientReqId = 0;
   let activeAmbientUrl = '';
   let ambientCanvas = null;
+  function ambientSampleUrl(rawUrl) {
+    const url = String(rawUrl || '').trim();
+    if (!url) return '';
+    return url.replace(/\/\d+x\d+bb\.(jpg|png|webp)(\?.*)?$/i, (m, ext, qs) => {
+      return (m.startsWith('/100x100bb.') ? '/96x96bb.' : '/100x100bb.') + ext + (qs || '');
+    });
+  }
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -292,22 +300,21 @@
     applyAmbientPalette(null);
   }
   function extractAmbientPalette(rawUrl) {
-    const url = String(rawUrl || '').trim();
-    if (!url) return Promise.resolve(null);
-    let sampleUrl = url.replace(/\/\d+x\d+bb\.(jpg|png|webp)(\?.*)?$/i, (m, ext, qs) => {
-      return (m.startsWith('/100x100bb.') ? '/96x96bb.' : '/100x100bb.') + ext + (qs || '');
-    });
+    const sampleUrl = ambientSampleUrl(rawUrl);
+    if (!sampleUrl) return Promise.resolve(null);
     if (ambientCache.has(sampleUrl)) return Promise.resolve(ambientCache.get(sampleUrl));
+    if (ambientPending.has(sampleUrl)) return ambientPending.get(sampleUrl);
     if (typeof Image !== 'function' || typeof document === 'undefined' || typeof document.createElement !== 'function') {
       return Promise.resolve(null);
     }
-    return new Promise((resolve) => {
+    const job = new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       let done = false;
       const finish = (val) => {
         if (done) return;
         done = true;
+        ambientPending.delete(sampleUrl);
         resolve(val);
       };
       const tid = setTimeout(() => finish(null), 4500);
@@ -374,6 +381,14 @@
       img.onerror = () => { clearTimeout(tid); finish(null); };
       img.src = sampleUrl;
     });
+    ambientPending.set(sampleUrl, job);
+    return job;
+  }
+  function warmAmbientArt(url) {
+    if (!settings.vibe) return;
+    const sampleUrl = ambientSampleUrl(url);
+    if (!sampleUrl || ambientCache.has(sampleUrl) || ambientPending.has(sampleUrl)) return;
+    extractAmbientPalette(url);
   }
   function setAmbientArt(url) {
     const clean = String(url || '').trim();
@@ -383,6 +398,12 @@
     if (!clean || !settings.vibe) {
       ambientReqId++;
       applyAmbientPalette(null);
+      return;
+    }
+    const sampleUrl = ambientSampleUrl(clean);
+    if (sampleUrl && ambientCache.has(sampleUrl)) {
+      ambientReqId++;
+      applyAmbientPalette(ambientCache.get(sampleUrl));
       return;
     }
     const req = ++ambientReqId;
@@ -1613,8 +1634,77 @@
     }
     return classicTopArtists;
   }
+  const CLASSIC_SKILL_KEY = 'tl:classic:skill';
+  function eraKeyForYear(y) {
+    const yr = Number(y) || 0;
+    if (yr <= 0) return '';
+    if (yr < 2000) return 'old';
+    if (yr < 2010) return 'y00';
+    if (yr < 2020) return 'y10';
+    return 'y20';
+  }
+  function classicStagePerf(won, tries) {
+    if (!won) return -0.85;
+    const t = Number(tries) || 3;
+    if (t <= 1) return 1.0;
+    if (t === 2) return 0.72;
+    if (t === 3) return 0.32;
+    if (t === 4) return -0.05;
+    return -0.30;
+  }
+  function loadClassicSkillMap() {
+    const raw = LS.get(CLASSIC_SKILL_KEY, null);
+    if (!raw || typeof raw !== 'object') return { g: {}, e: {} };
+    return {
+      g: raw.g && typeof raw.g === 'object' ? raw.g : {},
+      e: raw.e && typeof raw.e === 'object' ? raw.e : {}
+    };
+  }
+  function hasClassicSkillData(map) {
+    if (!map) return false;
+    for (const k in map.g) if (map.g[k] && map.g[k].n > 0) return true;
+    for (const k in map.e) if (map.e[k] && map.e[k].n > 0) return true;
+    return false;
+  }
+  function recordClassicAdaptiveResult(song, won, tries) {
+    if (!song) return null;
+    const map = loadClassicSkillMap();
+    const perf = classicStagePerf(won, tries);
+    const bump = (dict, key) => {
+      if (!key) return;
+      const cur = dict[key] && typeof dict[key] === 'object'
+        ? { s: Number(dict[key].s) || 0, n: Number(dict[key].n) || 0 }
+        : { s: 0, n: 0 };
+      const alpha = cur.n < 3 ? 0.42 : 0.26;
+      const nextS = cur.n > 0 ? (cur.s * (1 - alpha) + perf * alpha) : (perf * 0.65);
+      dict[key] = {
+        s: Math.round(Math.max(-1, Math.min(1, nextS)) * 1000) / 1000,
+        n: Math.min(200, cur.n + 1)
+      };
+    };
+    const gKey = song.genre && GENRE_KEYS.includes(song.genre) ? song.genre : '';
+    const eKey = eraKeyForYear(song.year);
+    if (gKey) bump(map.g, gKey);
+    if (eKey) bump(map.e, eKey);
+    if (gKey || eKey) LS.set(CLASSIC_SKILL_KEY, map);
+    return map;
+  }
+  function getClassicSongAffinity(song, skillMap) {
+    if (!song || !skillMap) return 0;
+    const gEntry = song.genre && skillMap.g ? skillMap.g[song.genre] : null;
+    const eKey = eraKeyForYear(song.year);
+    const eEntry = eKey && skillMap.e ? skillMap.e[eKey] : null;
+    const gW = gEntry && gEntry.n > 0 ? Math.min(1, gEntry.n / 4) : 0;
+    const eW = eEntry && eEntry.n > 0 ? Math.min(1, eEntry.n / 4) : 0;
+    const totW = gW + eW;
+    if (!totW) return 0;
+    const avg = ((gW ? (Number(gEntry.s) || 0) * gW : 0) + (eW ? (Number(eEntry.s) || 0) * eW : 0)) / totW;
+    const overallConf = Math.min(1, totW / 1.5);
+    return Math.max(-1, Math.min(1, avg * overallConf));
+  }
   function getClassicAdaptiveProfile() {
     // Invisible adaptive skill score in [-1, +1]: negative -> more iconic hits; positive -> deeper challenge
+    // Factors: overall stats, streak, current run win rate + guess speed (0.1s..15s), and per-genre/era memory.
     let histSignal = -0.25;
     try {
       const st = typeof allClassicStats === 'function' ? allClassicStats() : null;
@@ -1633,13 +1723,57 @@
       let runSignal = Math.max(-1, Math.min(1, (runRate - 0.6) / 0.4));
       const prev = done[done.length - 1];
       if (prev && !prev.won) runSignal = Math.max(-1, runSignal - 0.25);
+      // Guess speed signal: 0.1s/0.5s snipes nudge skill higher; 8s/15s last-try scrapes keep difficulty gentler
+      let speedSum = 0;
+      let speedCount = 0;
+      for (let i = 0; i < done.length; i++) {
+        const r = done[i];
+        if (!Array.isArray(r.guesses) || !r.guesses.length) continue;
+        const base = r.won ? 0.5 : -0.85;
+        speedSum += (classicStagePerf(r.won, r.guesses.length) - base) * 0.36;
+        speedCount++;
+      }
+      if (speedCount > 0) {
+        const speedAdj = Math.max(-0.28, Math.min(0.25, speedSum / speedCount));
+        runSignal = Math.max(-1, Math.min(1, runSignal + speedAdj));
+      }
       skill = Math.max(-1, Math.min(1, 0.65 * runSignal + 0.35 * histSignal));
+    }
+    const skillMap = loadClassicSkillMap();
+    const selGenres = parseMulti(S.genre, GENRE_KEYS);
+    const selEras = parseMulti(S.era, ERA_KEYS);
+    if ((selGenres.length || selEras.length) && hasClassicSkillData(skillMap)) {
+      let bSum = 0;
+      let bW = 0;
+      for (let i = 0; i < selGenres.length; i++) {
+        const ent = skillMap.g[selGenres[i]];
+        if (ent && ent.n > 0) {
+          const w = Math.min(1, ent.n / 4);
+          bSum += (Number(ent.s) || 0) * w;
+          bW += w;
+        }
+      }
+      for (let i = 0; i < selEras.length; i++) {
+        const ent = skillMap.e[selEras[i]];
+        if (ent && ent.n > 0) {
+          const w = Math.min(1, ent.n / 4);
+          bSum += (Number(ent.s) || 0) * w;
+          bW += w;
+        }
+      }
+      if (bW > 0) {
+        const bucketAvg = bSum / bW;
+        const bucketConf = Math.min(1, bW / 1.5);
+        const blend = 0.45 * bucketConf;
+        skill = Math.max(-1, Math.min(1, skill * (1 - blend) + bucketAvg * blend));
+      }
     }
     return {
       skill,
       expDelta: -skill * 0.75,
       floorMult: skill < -0.2 ? (1 + (-skill - 0.2) * 0.3) : 1,
-      t5Chance: Math.max(0.15, Math.min(0.55, 0.35 + skill * 0.20))
+      t5Chance: Math.max(0.15, Math.min(0.55, 0.35 + skill * 0.20)),
+      skillMap
     };
   }
   function pickWeightedClassic(list, stageIdx, adapt = null) {
@@ -1647,6 +1781,8 @@
     const streamMap = getClassicStreamMap();
     const band = CLASSIC_STAGE_BANDS[Math.max(0, Math.min(stageIdx, CLASSIC_STAGE_BANDS.length - 1))];
     const exp = Math.max(0.75, (band ? band.exp : 1.1) + (adapt ? adapt.expDelta : 0));
+    const skillMap = adapt && adapt.skillMap ? adapt.skillMap : null;
+    const hasBuckets = hasClassicSkillData(skillMap);
     if (stageIdx >= 4 && streamMap.size) {
       const streamed = [];
       const unstreamed = [];
@@ -1665,7 +1801,9 @@
           for (let i = 0; i < unstreamed.length; i++) {
             const s = unstreamed[i];
             const isSkit = /^\s*(?:intro|outro|interlude)\b/i.test(s.title);
-            const w = (topArtists.has(s.artist) ? 2.5 : 1.0) * (isSkit ? 0.35 : 1.0);
+            const aff = hasBuckets ? getClassicSongAffinity(s, skillMap) : 0;
+            const affMult = aff ? Math.exp(aff * 0.45) : 1;
+            const w = (topArtists.has(s.artist) ? 2.5 : 1.0) * (isSkit ? 0.35 : 1.0) * affMult;
             uWeights[i] = w;
             uTotal += w;
           }
@@ -1681,11 +1819,37 @@
     }
     let total = 0;
     const weights = new Array(list.length);
+    const effs = hasBuckets ? new Array(list.length) : null;
+    let meanLog = 0;
+    if (hasBuckets) {
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        const real = (s.trackId && streamMap.get(String(s.trackId))) || 0;
+        const eff = real > 0 ? real : (CLASSIC_TIER_BASELINE_STREAMS[s.tier] || 100000000);
+        const normEff = Math.max(0.5, eff / 100000000);
+        effs[i] = normEff;
+        meanLog += Math.log(normEff);
+      }
+      meanLog /= list.length;
+    }
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
-      const real = (s.trackId && streamMap.get(String(s.trackId))) || 0;
-      const eff = real > 0 ? real : (CLASSIC_TIER_BASELINE_STREAMS[s.tier] || 100000000);
-      const w = Math.pow(Math.max(0.5, eff / 100000000), exp);
+      let normEff;
+      if (hasBuckets) {
+        normEff = effs[i];
+      } else {
+        const real = (s.trackId && streamMap.get(String(s.trackId))) || 0;
+        const eff = real > 0 ? real : (CLASSIC_TIER_BASELINE_STREAMS[s.tier] || 100000000);
+        normEff = Math.max(0.5, eff / 100000000);
+      }
+      let w = Math.pow(normEff, exp);
+      if (hasBuckets) {
+        const aff = getClassicSongAffinity(s, skillMap);
+        if (aff) {
+          const z = Math.max(-1.8, Math.min(1.8, Math.log(normEff) - meanLog));
+          w *= Math.exp(-aff * 0.65 * z);
+        }
+      }
       weights[i] = w;
       total += w;
     }
@@ -1879,6 +2043,7 @@
       if (S.custom && S.custom.kind === 'spotify') fetchSpotifyTrackArt(preloaded.song);
       try {
         S.song = preloaded.song; S.meta = preloaded.meta;
+        if (typeof warmAmbientArt === 'function') warmAmbientArt((S.meta && S.meta.art) || (S.song && S.song.art));
         UI.status('Loading audio…');
         await loadAudioMetadata(preloaded.meta.preview);
         if (me !== S.epoch) return;
@@ -1912,6 +2077,7 @@
         const meta = await resolve(cand);
         if (me !== S.epoch) return;             // pemuatan lain sudah menggantikan ini
         S.song = cand; S.meta = meta;
+        if (typeof warmAmbientArt === 'function') warmAmbientArt((meta && meta.art) || (cand && cand.art));
         UI.status('Loading audio…');
         await loadAudioMetadata(meta.preview);
         if (me !== S.epoch) return;
@@ -1982,6 +2148,7 @@
         swapDropdownArt(song.slug, raw);
         if (S.song === song && S.meta) {
           S.meta.art = hd;
+          if (!S.done && typeof warmAmbientArt === 'function') warmAmbientArt(hd);
           if (S.done && $('#resultModal') && !$('#resultModal').hidden) {
             const img = $('#cover');
             if (img) img.src = hd;
@@ -2113,6 +2280,7 @@
             entry.song = cand;
             entry.meta = meta;
             warmPreviewAudio(meta.preview);
+            if (typeof warmAmbientArt === 'function') warmAmbientArt((meta && meta.art) || (cand && cand.art));
             return { song: cand, meta };
           } catch (e) {
             if (cand && cand.slug) failed.add(cand.slug);
@@ -2150,6 +2318,9 @@
     playSfx(won ? ((S.daily || (S.runDone && score() >= stageCount())) ? 'fanfare' : 'win') : 'wrong');
     const isArchDaily = Boolean(S.daily && S.daily.isArchive);
     if (!isArchDaily) lastStreak = updateSongStreak(won);
+    if (!S.daily && !S.custom && !S.challenge && !S.runChallenge && S.song) {
+      recordClassicAdaptiveResult(S.song, won, S.guesses.length);
+    }
     if (S.daily && !isArchDaily) {
       trackActivity('daily_complete', { won, attempts: S.guesses.length });
       if (!dailyHubSongCb) submitDailyCommunity('song', S.daily.day, won, won ? S.guesses.length : 0);
@@ -2166,6 +2337,10 @@
     // Diputar SEKARANG, bukan setelah modal muncul: makin dekat ke klik aslinya,
     // makin aman dari kebijakan autoplay browser -- sekaligus terasa lebih responsif.
     // Kalah pun tetap diputar: justru saat itulah kamu ingin dengar lagunya.
+    if (typeof setAmbientArt === 'function') {
+      const revArt = (S.meta && S.meta.art) || (S.song && S.song.art);
+      if (revArt) setAmbientArt(revArt);
+    }
     UI.autoplay();
     preloadNextStage();
     const finishedEpoch = S.epoch;
@@ -6423,6 +6598,7 @@
 
       setSafeArt($('#duelArtB'), b.art, b.title + ' by ' + b.artist);
       if (b && b.art) setAmbientArt(b.art);
+      if (a && a.art) warmAmbientArt(a.art);
       $('#duelTitleB').textContent = b.title;
       $('#duelArtistB').textContent = b.artist;
       $('#duelYearB').textContent = '?';
@@ -6591,7 +6767,7 @@
             const nextSeen = new Set(ds.seen);
             nextSeen.add(nextPreview.slug);
             ds.pendingNext = nextPreview;
-            setTimeout(() => { resolve(nextPreview).catch(() => {}); }, 140);
+            setTimeout(() => { resolve(nextPreview).catch(() => {}); if (nextPreview.art) warmAmbientArt(nextPreview.art); }, 140);
             duelFreeRuns[ds.kind] = {
               kind: ds.kind,
               a: ds.b,
@@ -7709,6 +7885,7 @@
         }
       }
       preloadTargetHit(ag.target);
+      if (ag.target && ag.target.art) warmAmbientArt(ag.target.art);
 
       const wasInArtist = !$('#artistGame').hidden;
       $('#lobby').hidden = true;
@@ -7791,6 +7968,7 @@
         syncArtistFreeRun();
       }
       preloadTargetHit(ag.target);
+      if (ag.target && ag.target.art) warmAmbientArt(ag.target.art);
       renderAgBoard();
       syncRoute('daily', { title: 'Daily Challenge — TuneUp', replace: true });
       return true;
@@ -9330,6 +9508,7 @@
       isSfxOn: () => settings.sfx !== false,
       isAnimOn: () => settings.anim !== false,
       setAmbientArt: (url) => setAmbientArt(url),
+      warmAmbientArt: (url) => warmAmbientArt(url),
       clearAmbientArt: () => clearAmbientArt(),
       getLang: () => settings.lang || 'en',
       getDay: () => (window.DailyGame ? window.DailyGame.day() : new Date().toISOString().slice(0, 10)),

@@ -5112,6 +5112,7 @@ body[data-vibe="on"] #resultModal .reveal.win #next{
 }
 body[data-vibe="on"] #resultModal .reveal.win #next:hover{filter:brightness(1.06)}
 body[data-vibe="on"] #resultModal .reveal.win .share-btn,
+body[data-vibe="on"] #resultModal .reveal.win #shareStage,
 body[data-vibe="on"] #runModal .share-btn,
 body[data-vibe="on"] #duelModal .share-btn{
   border-color:rgba(var(--vibe-rgb,37,224,125),.38);
@@ -5119,6 +5120,7 @@ body[data-vibe="on"] #duelModal .share-btn{
   color:var(--vibe-hex,var(--acc-l));
 }
 body[data-vibe="on"] #resultModal .reveal.win .share-btn:hover,
+body[data-vibe="on"] #resultModal .reveal.win #shareStage:hover,
 body[data-vibe="on"] #runModal .share-btn:hover,
 body[data-vibe="on"] #duelModal .share-btn:hover{
   border-color:var(--vibe-hex,var(--acc));

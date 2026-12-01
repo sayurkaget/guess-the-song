@@ -47,7 +47,7 @@ body{
 }
 .vibe-wash{
   position:absolute; inset:0; pointer-events:none; opacity:0;
-  transition:opacity .55s ease;
+  transition:opacity .38s ease;
   background:
     radial-gradient(115% 78% at 18% 0%,rgba(var(--vibe-rgb,var(--acc-rgb)),.36),transparent 62%),
     radial-gradient(90% 72% at 88% 96%,rgba(var(--vibe-rgb,var(--acc-rgb)),.18),transparent 64%),

@@ -98,7 +98,18 @@ function setupGame(options = {}) {
       querySelector: (s) => nodeFor(s),
       querySelectorAll: () => [],
       addEventListener: () => {},
-      body: { dataset: {}, removeAttribute: () => {} }
+      body: {
+        dataset: {},
+        style: {
+          _props: {},
+          setProperty(k, v) { this._props[k] = String(v); },
+          removeProperty(k) { delete this._props[k]; }
+        },
+        removeAttribute(attr) {
+          if (attr === 'data-vibe') delete this.dataset.vibe;
+          if (attr === 'data-diff') delete this.dataset.diff;
+        }
+      }
     },
     fetch: options.fetch || (async () => ({ ok: false, status: 500, text: async () => '{}' }))
   });
@@ -109,7 +120,7 @@ function setupGame(options = {}) {
   vm.runInContext(fs.readFileSync(path.join(root, 'challenge.js'), 'utf8'), ctx);
   const src = fs.readFileSync(path.join(root, 'app.js'), 'utf8')
     .split('  /* ================= event ================= */')[0];
-  vm.runInContext(src + '\nglobalThis.test={S,ALL,UI,slug,submitGuess,skip,searchIndex,startCustom,openCustom,clearRecentArtists,refreshPopularArtists,surprisePopularArtist,POPULAR_ARTISTS,localArtistMatches,dailyStats,allClassicStats,songStreak,finish,pickSong,getClassicAdaptiveProfile,showIncomingChallenge,filtered,computePoolForStage,isClassicEnglishSong,normalizeMulti,toggleMulti,formatMulti,GENRE_KEYS,ERA_KEYS,genreLabel,eraLabel};})();', ctx);
+  vm.runInContext(src + '\nglobalThis.test={S,ALL,UI,slug,submitGuess,skip,searchIndex,startCustom,openCustom,clearRecentArtists,refreshPopularArtists,surprisePopularArtist,POPULAR_ARTISTS,localArtistMatches,dailyStats,allClassicStats,songStreak,finish,pickSong,getClassicAdaptiveProfile,recordClassicAdaptiveResult,getClassicSongAffinity,loadClassicSkillMap,warmAmbientArt,setAmbientArt,clearAmbientArt,ambientCache,ambientSampleUrl,showIncomingChallenge,filtered,computePoolForStage,isClassicEnglishSong,normalizeMulti,toggleMulti,formatMulti,GENRE_KEYS,ERA_KEYS,genreLabel,eraLabel};})();', ctx);
   return { t: ctx.test, nodes, storage, ctx, tabNodes };
 }
 
@@ -1110,4 +1121,88 @@ test('Wave 149 leave & finish early modal works across Classic (Option A + strea
     assert.ok(enVal && enVal !== key, `missing EN i18n key: ${key}`);
     assert.ok(esVal && esVal !== key, `missing ES i18n key: ${key}`);
   }
+});
+
+test('Wave 164: zero-delay synchronous ambient vibe apply & per-genre/era + guess-speed Classic adaptive engine', () => {
+  const realCtx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'songs.js'), 'utf8'), realCtx);
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'duel-streams-v1.js'), 'utf8'), realCtx);
+
+  const { t, ctx, storage } = setupGame({ songs: realCtx.window.SONGS });
+  ctx.window.DUEL_STREAMS_V1 = realCtx.window.DUEL_STREAMS_V1;
+  const stMap = new Map(realCtx.window.DUEL_STREAMS_V1.items.map(([id, st]) => [String(id), st]));
+
+  // 1. Synchronous ambient vibe apply on pre-warmed cache (0ms, no Promise wait) + zero spoiler during play
+  const art600 = 'https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/aa/bb/cc/600x600bb.jpg';
+  const sampleKey = t.ambientSampleUrl(art600);
+  assert.match(sampleKey, /\/100x100bb\.jpg$/);
+  t.clearAmbientArt();
+  assert.equal(ctx.document.body.dataset.vibe, undefined);
+  t.ambientCache.set(sampleKey, { rgb: '26,163,218', hex: '#1aa3da', deep: '12,48,72', ink: '#06130d' });
+  t.warmAmbientArt(art600);
+  assert.equal(ctx.document.body.dataset.vibe, undefined, 'warmAmbientArt must never spoil color before reveal');
+  t.setAmbientArt(art600);
+  assert.equal(ctx.document.body.dataset.vibe, 'on', 'setAmbientArt must activate synchronously on cache hit');
+  assert.equal(ctx.document.body.style._props['--vibe-hex'], '#1aa3da');
+
+  // 2. Guess-speed sensitivity in current run (0.1s snipes vs 15s last-try wins)
+  t.S.genre = 'all';
+  t.S.era = 'all';
+  t.S.stages = [
+    { done: true, won: true, guesses: [{ kind: 'ok' }], slug: 'a', title: 'A', artist: 'X' },
+    { done: true, won: true, guesses: [{ kind: 'ok' }], slug: 'b', title: 'B', artist: 'Y' },
+    { done: true, won: true, guesses: [{ kind: 'ok' }], slug: 'c', title: 'C', artist: 'Z' }
+  ];
+  const fastRunProf = t.getClassicAdaptiveProfile();
+  t.S.stages = [
+    { done: true, won: true, guesses: [1, 2, 3, 4, 5], slug: 'a', title: 'A', artist: 'X' },
+    { done: true, won: true, guesses: [1, 2, 3, 4, 5], slug: 'b', title: 'B', artist: 'Y' },
+    { done: true, won: true, guesses: [1, 2, 3, 4, 5], slug: 'c', title: 'C', artist: 'Z' }
+  ];
+  const slowRunProf = t.getClassicAdaptiveProfile();
+  assert.ok(fastRunProf.skill > slowRunProf.skill + 0.15, `fast 0.1s wins (${fastRunProf.skill}) should rank higher than slow 15s wins (${slowRunProf.skill})`);
+
+  // 3. Per-genre + per-era EMA learning persisted under tl:classic:skill
+  const pop2010 = { genre: 'pop', year: 2015 };
+  const rockOld = { genre: 'rock', year: 1986 };
+  for (let i = 0; i < 5; i++) {
+    t.recordClassicAdaptiveResult(pop2010, true, 1);  // 0.1s snipe
+    t.recordClassicAdaptiveResult(rockOld, false, 5); // miss
+  }
+  const savedMap = t.loadClassicSkillMap();
+  assert.ok(storage.has('tl:classic:skill'), 'skill map should persist under tl:classic:skill');
+  assert.ok(savedMap.g.pop.s > 0.7 && savedMap.e.y10.s > 0.7, `expected strong pop/y10 skill, got ${JSON.stringify(savedMap)}`);
+  assert.ok(savedMap.g.rock.s < -0.6 && savedMap.e.old.s < -0.6, `expected gentle rock/old skill, got ${JSON.stringify(savedMap)}`);
+  assert.ok(t.getClassicSongAffinity(pop2010, savedMap) > 0.7);
+  assert.ok(t.getClassicSongAffinity(rockOld, savedMap) < -0.6);
+
+  // Filtered genre/era adapts profile directly
+  t.S.stages = [];
+  t.S.genre = 'pop'; t.S.era = 'y10';
+  const popProf = t.getClassicAdaptiveProfile();
+  t.S.genre = 'rock'; t.S.era = 'old';
+  const rockProf = t.getClassicAdaptiveProfile();
+  assert.ok(popProf.skill > rockProf.skill + 0.45, `pop/2010s skill (${popProf.skill}) should clearly exceed rock/pre-2000 (${rockProf.skill})`);
+
+  // 4. Monte Carlo on Stage 2 (Medium) & Stage 3 (Hard): strong Pop 2010s draws deeper variety than weak Rock pre-2000
+  t.S.stage = 2;
+  t.S.genre = 'pop'; t.S.era = 'y10';
+  t.S.pool = t.computePoolForStage(2).pool;
+  let popSum = 0;
+  for (let i = 0; i < 250; i++) {
+    const p = t.pickSong(0);
+    popSum += (stMap.get(String(p.trackId)) || 100000000);
+  }
+  const popAvg = popSum / 250;
+
+  // Compare same Pop 2010s pool if player instead struggles on Pop 2010s!
+  storage.delete('tl:classic:skill');
+  for (let i = 0; i < 5; i++) t.recordClassicAdaptiveResult(pop2010, false, 5);
+  let popWeakSum = 0;
+  for (let i = 0; i < 250; i++) {
+    const p = t.pickSong(0);
+    popWeakSum += (stMap.get(String(p.trackId)) || 100000000);
+  }
+  const popWeakAvg = popWeakSum / 250;
+  assert.ok(popWeakAvg > popAvg * 1.08, `struggling Pop 2010s avg streams (${Math.round(popWeakAvg)}) should favor bigger hits than pro Pop 2010s (${Math.round(popAvg)})`);
 });
