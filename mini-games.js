@@ -361,33 +361,89 @@
   function spawnWinSparks(anchor) {
     if (!anchor || !isAnimOn()) return;
     playFxPopper();
-    const wrap = document.createElement('div');
-    wrap.className = 'mg-sparks';
-    wrap.setAttribute('aria-hidden', 'true');
+    if (typeof anchor._sparkStop === 'function') anchor._sparkStop();
+    const cv = document.createElement('canvas');
+    const ctx = cv && typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
+    if (!ctx || typeof requestAnimationFrame !== 'function') return;
+    const isMob = typeof window !== 'undefined' && window.innerWidth <= 640;
+    const CW = 260, CH = 220;
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, isMob ? 1.5 : 2);
+    cv.className = 'mg-sparks-canvas';
+    cv.setAttribute('aria-hidden', 'true');
+    cv.width = Math.round(CW * dpr);
+    cv.height = Math.round(CH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    anchor.appendChild(cv);
+
     const cols = ['#25e07d', '#58ffad', '#fde047', '#38bdf8', '#ff66c4', '#a7f3d0'];
-    const total = 20;
+    const total = isMob ? 14 : 18;
+    const cx = CW * 0.5, cy = CH * 0.5;
+    const parts = [];
     for (let i = 0; i < total; i++) {
-      const ang = (Math.PI * 2 * i) / total + (Math.random() - 0.5) * 0.24;
-      const dist = 48 + Math.random() * 76;
-      const dx1 = Math.round(Math.cos(ang) * dist * 0.74);
-      const dy1 = Math.round(Math.sin(ang) * dist * 0.74 - 22);
-      const dx2 = Math.round(Math.cos(ang) * dist * 1.12 + (Math.random() - 0.5) * 14);
-      const dy2 = Math.round(Math.sin(ang) * dist * 0.85 + 24 + Math.random() * 20);
-      const isRibbon = i % 2 === 0;
-      const rot = Math.round((Math.random() - 0.5) * 320);
-      const sp = document.createElement('span');
-      sp.className = 'mg-spark' + (isRibbon ? ' is-ribbon' : '');
-      sp.style.setProperty('--dx1', dx1 + 'px');
-      sp.style.setProperty('--dy1', dy1 + 'px');
-      sp.style.setProperty('--dx2', dx2 + 'px');
-      sp.style.setProperty('--dy2', dy2 + 'px');
-      sp.style.setProperty('--r', rot + 'deg');
-      sp.style.setProperty('--c', cols[i % cols.length]);
-      sp.style.animationDelay = Math.round(Math.random() * 55) + 'ms';
-      wrap.appendChild(sp);
+      const ang = (Math.PI * 2 * i) / total + (Math.random() - 0.5) * 0.28;
+      const spd = 2.9 + Math.random() * 3.2;
+      parts.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.6,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.24,
+        ribbon: i % 2 === 0,
+        r: i % 2 === 0 ? 4.4 : 2.9,
+        h: 9.8,
+        c: cols[i % cols.length]
+      });
     }
-    anchor.appendChild(wrap);
-    setTimeout(() => { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 1040);
+
+    const DUR = 760;
+    let rafId = 0, alive = true, t0 = 0, prev = 0;
+    const cleanup = () => {
+      if (!alive) return;
+      alive = false;
+      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (anchor._sparkStop === cleanup) anchor._sparkStop = null;
+      if (typeof cv.remove === 'function') cv.remove();
+    };
+    anchor._sparkStop = cleanup;
+
+    const frame = (ts) => {
+      if (!alive) return;
+      if ((typeof document !== 'undefined' && document.hidden) || ('isConnected' in cv && !cv.isConnected)) { cleanup(); return; }
+      if (!t0) { t0 = ts; prev = ts; }
+      const elapsed = ts - t0;
+      if (elapsed >= DUR) { cleanup(); return; }
+      const dt = Math.min(34, Math.max(4, ts - prev)) / 16.667;
+      prev = ts;
+      const drag = Math.pow(0.932, dt);
+      const alpha = elapsed < 75 ? (elapsed / 75) : (elapsed > 420 ? Math.max(0, 1 - (elapsed - 420) / (DUR - 420)) : 1);
+
+      ctx.clearRect(0, 0, CW, CH);
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        p.vx *= drag;
+        p.vy = p.vy * drag + 0.13 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        ctx.fillStyle = p.c;
+        if (p.ribbon) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillRect(-p.r * 0.5, -p.h * 0.5, p.r, p.h);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(frame);
+    };
+    rafId = requestAnimationFrame(frame);
   }
 
   function todayStr() {

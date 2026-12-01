@@ -466,29 +466,89 @@
   function spawnUiSparks(anchor, palette) {
     if (!anchor || !uiAnimOn() || typeof document.createElement !== 'function') return;
     if (typeof playSfx === 'function') playSfx('popper_mini');
-    const wrap = document.createElement('div');
-    wrap.className = 'mg-sparks';
-    wrap.setAttribute('aria-hidden', 'true');
+    if (typeof anchor._sparkStop === 'function') anchor._sparkStop();
+    const cv = document.createElement('canvas');
+    const ctx = cv && typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
+    if (!ctx || typeof requestAnimationFrame !== 'function') return;
+    const isMob = typeof window !== 'undefined' && window.innerWidth <= 640;
+    const CW = 260, CH = 220;
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, isMob ? 1.5 : 2);
+    cv.className = 'mg-sparks-canvas';
+    cv.setAttribute('aria-hidden', 'true');
+    cv.width = Math.round(CW * dpr);
+    cv.height = Math.round(CH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (typeof anchor.appendChild === 'function') anchor.appendChild(cv);
+
     const colors = palette || ['#25e07d', '#58ffad', '#ffd06b', '#38bdf8', '#fde047'];
-    const count = 20;
+    const count = isMob ? 14 : 18;
+    const cx = CW * 0.5, cy = CH * 0.5;
+    const parts = [];
     for (let i = 0; i < count; i++) {
-      const s = document.createElement('i');
-      s.className = 'mg-spark' + (i % 2 === 0 ? ' is-ribbon' : '');
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.24;
-      const dist = 44 + Math.random() * 68;
-      if (s.style && typeof s.style.setProperty === 'function') {
-        s.style.setProperty('--dx1', (Math.cos(angle) * dist * 0.74).toFixed(1) + 'px');
-        s.style.setProperty('--dy1', (Math.sin(angle) * dist * 0.74 - 20).toFixed(1) + 'px');
-        s.style.setProperty('--dx2', (Math.cos(angle) * dist * 1.1 + (Math.random() - 0.5) * 14).toFixed(1) + 'px');
-        s.style.setProperty('--dy2', (Math.sin(angle) * dist * 0.85 + 22 + Math.random() * 18).toFixed(1) + 'px');
-        s.style.setProperty('--r', Math.round((Math.random() - 0.5) * 320) + 'deg');
-        s.style.setProperty('--c', colors[i % colors.length]);
-        s.style.animationDelay = (Math.random() * 55).toFixed(0) + 'ms';
-      }
-      wrap.appendChild(s);
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.28;
+      const spd = 2.8 + Math.random() * 3.1;
+      parts.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.55,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.24,
+        ribbon: i % 2 === 0,
+        r: i % 2 === 0 ? 4.4 : 2.9,
+        h: 9.8,
+        c: colors[i % colors.length]
+      });
     }
-    if (typeof anchor.appendChild === 'function') anchor.appendChild(wrap);
-    setTimeout(() => { if (typeof wrap.remove === 'function') wrap.remove(); }, 1040);
+
+    const DUR = 760;
+    let rafId = 0, alive = true, t0 = 0, prev = 0;
+    const cleanup = () => {
+      if (!alive) return;
+      alive = false;
+      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (anchor._sparkStop === cleanup) anchor._sparkStop = null;
+      if (typeof cv.remove === 'function') cv.remove();
+    };
+    anchor._sparkStop = cleanup;
+
+    const frame = (ts) => {
+      if (!alive) return;
+      if ((typeof document !== 'undefined' && document.hidden) || ('isConnected' in cv && !cv.isConnected)) { cleanup(); return; }
+      if (!t0) { t0 = ts; prev = ts; }
+      const elapsed = ts - t0;
+      if (elapsed >= DUR) { cleanup(); return; }
+      const dt = Math.min(34, Math.max(4, ts - prev)) / 16.667;
+      prev = ts;
+      const drag = Math.pow(0.932, dt);
+      const alpha = elapsed < 75 ? (elapsed / 75) : (elapsed > 420 ? Math.max(0, 1 - (elapsed - 420) / (DUR - 420)) : 1);
+
+      ctx.clearRect(0, 0, CW, CH);
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        p.vx *= drag;
+        p.vy = p.vy * drag + 0.13 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        ctx.fillStyle = p.c;
+        if (p.ribbon) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillRect(-p.r * 0.5, -p.h * 0.5, p.r, p.h);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(frame);
+    };
+    rafId = requestAnimationFrame(frame);
   }
 
   /* ================= katalog & pencarian ================= */
@@ -6336,7 +6396,7 @@
             const nextSeen = new Set(ds.seen);
             nextSeen.add(nextPreview.slug);
             ds.pendingNext = nextPreview;
-            resolve(nextPreview).catch(() => {});
+            setTimeout(() => { resolve(nextPreview).catch(() => {}); }, 140);
             duelFreeRuns[ds.kind] = {
               kind: ds.kind,
               a: ds.b,

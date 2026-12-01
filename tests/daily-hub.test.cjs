@@ -310,6 +310,12 @@ test('Wave 99 files are wired in index.html, sw.js, and tools/build-cloudflare.c
   assert.match(lcss, /@keyframes spTileExact/);
   assert.match(app, /function triggerUiFx\(/);
   assert.match(app, /function spawnUiSparks\(/);
+  assert.match(app, /mg-sparks-canvas/);
+  assert.match(mg, /mg-sparks-canvas/);
+  assert.match(lcss, /\.mg-sparks-canvas\{/);
+  const correctPopBlock = lcss.match(/@keyframes mgCorrectPop\{[\s\S]*?\n\}/);
+  assert.ok(correctPopBlock, 'mgCorrectPop keyframes must exist');
+  assert.doesNotMatch(correctPopBlock[0], /border-color/, 'mgCorrectPop must stay pure GPU transform without border-color repaints');
   assert.match(app, /function popUiFloat\(/);
   assert.match(app, /renderAgBoard\(true\)/);
   assert.match(css, /\.glow\{[\s\S]*z-index:0;\s*isolation:isolate/);
