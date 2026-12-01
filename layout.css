@@ -5051,29 +5051,6 @@ body[data-vibe="on"] .logo span{
   color:var(--vibe-text,var(--vibe-hex,var(--acc)));
   transition:color .5s ease;
 }
-body[data-vibe="on"] .vinyl-card .playbtn{
-  background:var(--vibe-hex,var(--acc));
-  color:var(--vibe-ink,#04120a);
-  box-shadow:0 0 36px -6px rgba(var(--vibe-rgb,var(--acc-rgb)),.65);
-}
-body[data-vibe="on"] .vinyl-card .playbtn.playing{
-  box-shadow:0 0 0 8px rgba(var(--vibe-rgb,var(--acc-rgb)),.16),0 0 42px -4px rgba(var(--vibe-rgb,var(--acc-rgb)),.85);
-}
-body[data-vibe="on"] .vinyl-card .playbtn::before,
-body[data-vibe="on"] .vinyl-card .playbtn::after,
-body[data-vibe="on"] .spot-play-wrap::before{
-  border-color:rgba(var(--vibe-rgb,var(--acc-rgb)),.82);
-}
-body[data-vibe="on"] .spot-play-wrap::before{
-  background:radial-gradient(circle,rgba(var(--vibe-rgb,var(--acc-rgb)),.34),transparent 66%);
-}
-body[data-vibe="on"] .spot-play-wrap::after{
-  background:radial-gradient(circle,rgba(var(--vibe-rgb,var(--acc-rgb)),.44),transparent 68%);
-}
-body[data-vibe="on"] .vinyl-card .spot-readout{
-  color:var(--vibe-text,var(--vibe-hex,var(--acc-l)));
-  text-shadow:0 0 18px rgba(var(--vibe-rgb,var(--acc-rgb)),.45);
-}
 body[data-vibe="on"] .mg-stage-card{
   border-color:rgba(var(--vibe-rgb,var(--acc-rgb)),.36);
   background:
@@ -5192,79 +5169,33 @@ body[data-vibe="on"] #duel .duel-card.playing:not(.ok):not(.no){
 body[data-vibe="on"] #duel .duel-card.playing .duel-art-wrap{
   box-shadow:0 0 0 2px rgba(var(--vibe-rgb,245,177,61),.82),0 18px 36px -10px rgba(var(--vibe-rgb,245,177,61),.48);
 }
-body[data-vibe="on"] #resultModal{
-  background:radial-gradient(95% 75% at 50% 25%,rgba(var(--vibe-deep-rgb,10,24,18),.92),rgba(3,7,6,.96) 75%);
-}
-body[data-vibe="on"] #resultModal .reveal{
-  background:linear-gradient(168deg,rgba(var(--vibe-deep-rgb,16,34,24),.94),rgba(7,12,11,.98) 68%);
-  border-color:rgba(var(--vibe-rgb,37,224,125),.44);
-  box-shadow:0 36px 90px -20px rgba(0,0,0,.92),0 0 42px -16px rgba(var(--vibe-rgb,37,224,125),.42),inset 0 1px 0 rgba(255,255,255,.10);
-}
-body[data-vibe="on"] #resultModal .reveal.lose{
-  border-color:rgba(242,85,90,.42);
-  box-shadow:0 36px 90px -20px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.08);
-}
-body[data-vibe="on"] #resultModal .reveal.win .cover-ring{
-  box-shadow:0 0 0 2.5px rgba(var(--vibe-rgb,37,224,125),.88),0 16px 36px -10px rgba(var(--vibe-rgb,37,224,125),.48);
-}
-body[data-vibe="on"] #resultModal .reveal.win .kicker{
-  color:var(--vibe-text,var(--vibe-hex,var(--acc)));
-}
-body[data-vibe="on"] #resultModal .reveal.win .badge:not(.lose){
-  background:rgba(var(--vibe-rgb,37,224,125),.18);
-  border-color:rgba(var(--vibe-rgb,37,224,125),.46);
-  color:var(--vibe-text,var(--vibe-hex,var(--acc-l)));
-}
-body[data-vibe="on"] #resultModal .reveal.win #next{
-  background:var(--vibe-hex,var(--acc));
-  color:var(--vibe-ink,#06130d);
-  box-shadow:0 10px 26px -10px rgba(var(--vibe-rgb,37,224,125),.55);
-}
-body[data-vibe="on"] #resultModal .reveal.win #next:hover{filter:brightness(1.06)}
-body[data-vibe="on"] #resultModal .reveal.win .share-btn,
-body[data-vibe="on"] #resultModal .reveal.win #shareStage,
-body[data-vibe="on"] #runModal .share-btn,
 body[data-vibe="on"] #duelModal .share-btn{
   border-color:rgba(var(--vibe-rgb,37,224,125),.42);
   background:rgba(var(--vibe-rgb,37,224,125),.12);
   color:var(--vibe-text,var(--vibe-hex,var(--acc-l)));
 }
-body[data-vibe="on"] #resultModal .reveal.win .share-btn:hover,
-body[data-vibe="on"] #resultModal .reveal.win #shareStage:hover,
-body[data-vibe="on"] #runModal .share-btn:hover,
 body[data-vibe="on"] #duelModal .share-btn:hover{
   border-color:var(--vibe-hex,var(--acc));
   background:rgba(var(--vibe-rgb,37,224,125),.22);
 }
-body[data-vibe="on"] #runModal,
 body[data-vibe="on"] #duelModal{
   background:radial-gradient(95% 75% at 50% 25%,rgba(var(--vibe-deep-rgb,10,24,18),.90),rgba(3,7,6,.95) 75%);
 }
-body[data-vibe="on"] #runModal .sheet.run-sheet,
 body[data-vibe="on"] #duelModal .sheet.run-sheet{
   background:linear-gradient(165deg,rgba(var(--vibe-deep-rgb,16,38,26),.94),rgba(7,12,11,.98) 70%);
   border-color:rgba(var(--vibe-rgb,37,224,125),.40);
   box-shadow:0 36px 90px -18px rgba(0,0,0,.92),0 0 40px -16px rgba(var(--vibe-rgb,37,224,125),.36),inset 0 1px 0 rgba(255,255,255,.10);
 }
-body[data-vibe="on"] .runlist.run-shelf li.is-playing{
-  border-color:rgba(var(--vibe-rgb,37,224,125),.82);
-  box-shadow:0 0 0 1px rgba(var(--vibe-rgb,37,224,125),.38),0 14px 28px -12px rgba(var(--vibe-rgb,37,224,125),.50);
+body[data-vibe="on"] .runlist.run-shelf.duel-runlist li.is-playing{
+  border-color:rgba(var(--vibe-rgb,245,177,61),.82);
+  box-shadow:0 0 0 1px rgba(var(--vibe-rgb,245,177,61),.38),0 14px 28px -12px rgba(var(--vibe-rgb,245,177,61),.50);
 }
-body[data-vibe="on"] .runlist.run-shelf .run-playbtn[data-s="playing"]{
-  background:var(--vibe-hex,var(--acc));
-  border-color:var(--vibe-text,var(--vibe-hex,var(--acc-l)));
-  color:var(--vibe-ink,#042312);
-  box-shadow:0 0 16px rgba(var(--vibe-rgb,37,224,125),.55);
+body[data-vibe="on"] .runlist.run-shelf.duel-runlist .run-playbtn[data-s="playing"]{
+  background:var(--vibe-hex,#f5b13d);
+  border-color:var(--vibe-text,var(--vibe-hex,#ffd06b));
+  color:var(--vibe-ink,#231402);
+  box-shadow:0 0 16px rgba(var(--vibe-rgb,245,177,61),.55);
 }
-body[data-vibe="on"] .sheet.run-sheet[data-mode="daily"] .run-fan.single .f2{
-  box-shadow:0 0 0 2px rgba(var(--vibe-rgb,37,224,125),.82),0 14px 30px rgba(0,0,0,.72);
-}
-body[data-vibe="on"] #runModal .run-kicker:not([data-mode="custom"]):not([data-mode="duel"]){
-  background:rgba(var(--vibe-rgb,37,224,125),.18);
-  border-color:rgba(var(--vibe-rgb,37,224,125),.44);
-  color:var(--vibe-text,var(--vibe-hex,#41f596));
-}
-body[data-vibe="on"] #runModal #againRun,
 body[data-vibe="on"] #duelModal #duelAgain{
   background:var(--vibe-hex,var(--acc));
   color:var(--vibe-ink,#06130d);

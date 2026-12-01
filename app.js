@@ -2053,7 +2053,6 @@
       if (S.custom && S.custom.kind === 'spotify') fetchSpotifyTrackArt(preloaded.song);
       try {
         S.song = preloaded.song; S.meta = preloaded.meta;
-        if (typeof warmAmbientArt === 'function') warmAmbientArt((S.meta && S.meta.art) || (S.song && S.song.art));
         UI.status('Loading audio…');
         await loadAudioMetadata(preloaded.meta.preview);
         if (me !== S.epoch) return;
@@ -2087,7 +2086,6 @@
         const meta = await resolve(cand);
         if (me !== S.epoch) return;             // pemuatan lain sudah menggantikan ini
         S.song = cand; S.meta = meta;
-        if (typeof warmAmbientArt === 'function') warmAmbientArt((meta && meta.art) || (cand && cand.art));
         UI.status('Loading audio…');
         await loadAudioMetadata(meta.preview);
         if (me !== S.epoch) return;
@@ -2158,12 +2156,11 @@
         swapDropdownArt(song.slug, raw);
         if (S.song === song && S.meta) {
           S.meta.art = hd;
-          if (!S.done && typeof warmAmbientArt === 'function') warmAmbientArt(hd);
           if (S.done && $('#resultModal') && !$('#resultModal').hidden) {
             const img = $('#cover');
             if (img) img.src = hd;
             const bg = $('#artBg');
-            if (bg) { bg.style.backgroundImage = 'url("' + hd + '")'; bg.classList.add('on'); setAmbientArt(hd); }
+            if (bg) { bg.style.backgroundImage = 'url("' + hd + '")'; bg.classList.add('on'); }
           }
         }
       })
@@ -2290,7 +2287,6 @@
             entry.song = cand;
             entry.meta = meta;
             warmPreviewAudio(meta.preview);
-            if (typeof warmAmbientArt === 'function') warmAmbientArt((meta && meta.art) || (cand && cand.art));
             return { song: cand, meta };
           } catch (e) {
             if (cand && cand.slug) failed.add(cand.slug);
@@ -2347,10 +2343,6 @@
     // Diputar SEKARANG, bukan setelah modal muncul: makin dekat ke klik aslinya,
     // makin aman dari kebijakan autoplay browser -- sekaligus terasa lebih responsif.
     // Kalah pun tetap diputar: justru saat itulah kamu ingin dengar lagunya.
-    if (typeof setAmbientArt === 'function') {
-      const revArt = (S.meta && S.meta.art) || (S.song && S.song.art);
-      if (revArt) setAmbientArt(revArt);
-    }
     UI.autoplay();
     preloadNextStage();
     const finishedEpoch = S.epoch;
@@ -3881,9 +3873,9 @@
     const ticket = ++summaryEpoch;
     summaryKey = key;
     setSummaryBtnState(key, 'loading');
-    if (song.art) {
+    if (song.art && key.startsWith('duel:')) {
       setAmbientArt(song.art);
-      const activeBg = key.startsWith('duel:') ? $('#artBgDuel') : $('#artBgRun');
+      const activeBg = $('#artBgDuel');
       if (activeBg) { activeBg.style.backgroundImage = 'url("' + song.art + '")'; activeBg.classList.add('on'); }
     }
 
@@ -4283,6 +4275,7 @@
     },
 
     game() {
+      clearAmbientArt();
       const wasInGame = !$('#game').hidden;
       $('#lobby').hidden = true;
       $('#challengeIntro').hidden = true;
@@ -4629,9 +4622,10 @@
       $('#rArtist').textContent =
         [m.artist || sg.artist, m.album, m.year].filter(Boolean).join(' · ');
 
+      clearAmbientArt();
       const bg = $('#artBg');
-      if (m.art) { bg.style.backgroundImage = 'url("' + m.art + '")'; bg.classList.add('on'); setAmbientArt(m.art); }
-      else { bg.classList.remove('on'); clearAmbientArt(); }
+      if (m.art) { bg.style.backgroundImage = 'url("' + m.art + '")'; bg.classList.add('on'); }
+      else bg.classList.remove('on');
 
       const link = $('#listen');
       if (m.link) { link.href = m.link; link.hidden = false; } else link.hidden = true;
@@ -4819,16 +4813,14 @@
       }
 
       // latar dari sampul playlist (mode Spotify) atau lagu terakhir yang berhasil ditebak
-      if (typeof warmAmbientArt === 'function') stageArtsAll.forEach((u) => warmAmbientArt(u));
+      clearAmbientArt();
       const menang = S.stages.filter((x) => x && x.won);
       const seed = menang.length ? menang[menang.length - 1] : null;
       const art = (S.custom && S.custom.kind === 'spotify' && S.custom.cover)
-        || (seed && ((findSong(seed.slug) || {}).art || (S.runChallenge && (S.runChallenge.songs.find((x) => x.slug === seed.slug) || {}).art)))
-        || stageArtsAll[0]
-        || '';
+        || (seed && ((findSong(seed.slug) || {}).art || (S.runChallenge && (S.runChallenge.songs.find((x) => x.slug === seed.slug) || {}).art)));
       const bgr = $('#artBgRun');
-      if (art) { bgr.style.backgroundImage = 'url("' + art + '")'; bgr.classList.add('on'); setAmbientArt(art); }
-      else { bgr.classList.remove('on'); clearAmbientArt(); }
+      if (art) { bgr.style.backgroundImage = 'url("' + art + '")'; bgr.classList.add('on'); }
+      else bgr.classList.remove('on');
 
       if (dailyHubSongCb && S.daily) {
         const st0 = S.stages[0];
@@ -6737,6 +6729,7 @@
       renderRunFan($('#duelFan'), fanArts);
       const bgr = $('#artBgDuel');
       if (bgr) {
+        fanArts.forEach((u) => warmAmbientArt(u));
         if (fanArts[0]) { bgr.style.backgroundImage = 'url("' + fanArts[0] + '")'; bgr.classList.add('on'); setAmbientArt(fanArts[0]); }
         else { bgr.classList.remove('on'); clearAmbientArt(); }
       }
