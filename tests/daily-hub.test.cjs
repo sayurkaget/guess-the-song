@@ -554,5 +554,14 @@ test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backf
   assert.match(html, /id="backupPaste"/, 'Settings backup must include one-tap Paste button');
   assert.match(html, /data-mode-link="finish"/, 'Footer nav must link to /finish-the-lyric');
   assert.match(appJs, /#backupClear/, 'app.js must wire #backupClear handler');
-  assert.match(appJs, /#backupPaste/, 'app.js must wire #backupPaste handler');
+  // Wave 159: Lyric Guess Line-1 anti-spoiler invariant + ES Stats/Backup & SPA footer wiring
+  for (const row of Data.lyricBank) {
+    const cleanTitle = String(row[1] || '').replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+    const l0 = String((row[6] || [])[0] || '').toLowerCase();
+    if (cleanTitle.length >= 5) {
+      assert.ok(!l0.includes(cleanTitle), `lyricBank Line 1 must not spoil title "${row[1]}": "${row[6][0]}"`);
+    }
+  }
+  assert.match(appJs, /guideModes\.addEventListener\('click'/, 'app.js must intercept footer mode links for SPA navigation');
+  assert.match(appJs, /tr\('confirmRestore'\)/, 'Backup confirm restore button must be localized');
 });

@@ -4542,9 +4542,9 @@
         const defs = [
           { id: 'cover', name: 'Cover Pixel', color: '#38bdf8' },
           { id: 'mv', name: 'MV Frame', color: '#25e07d' },
-          { id: 'hair', name: 'Hair Peek', color: '#f472b6' },
-          { id: 'fact', name: 'Fact or Cap', color: '#f5b13d' },
-          { id: 'lyric', name: 'Lyric Guess', color: '#a855f7' },
+          { id: 'hair', name: 'Hair Peek', color: '#c084fc' },
+          { id: 'fact', name: settings.lang === 'es' ? 'Dato o Mito' : 'Fact or Cap', color: '#f5b13d' },
+          { id: 'lyric', name: settings.lang === 'es' ? 'Adivina la Letra' : 'Lyric Guess', color: '#a855f7' },
           { id: 'finish', name: settings.lang === 'es' ? 'Completa la Letra' : 'Finish the Lyric', color: '#f45b9a' }
         ];
         let totPlayed = 0, totWon = 0, topStreak = 0;
@@ -4557,7 +4557,7 @@
         });
         const winPct = totPlayed ? Math.round((totWon / totPlayed) * 100) + '%' : '0%';
         const hubDays = dailyHubStats().played;
-        const baseScope = I18N ? tr('statScopeMini') : '5 free-play & Daily Hub mini-games';
+        const baseScope = I18N ? tr('statScopeMini') : '6 free-play & Daily Hub mini-games';
         $('#statScope').textContent = hubDays > 0
           ? baseScope + ' · ' + hubDays + (settings.lang === 'es' ? (hubDays === 1 ? ' Diario completado' : ' Diarios completados') : (hubDays === 1 ? ' Daily completed' : ' Dailies completed'))
           : baseScope;
@@ -5318,13 +5318,36 @@
       switchLanguage(b.dataset.lang);
     });
   }
-  const guideLang = $('.guide-lang');
-  if (guideLang && typeof guideLang.addEventListener === 'function') {
-    guideLang.addEventListener('click', (e) => {
-      const a = e.target.closest('[data-mode-link="lang-en"],[data-mode-link="lang-es"]');
+  const guideModes = $('.guide-modes');
+  if (guideModes && typeof guideModes.addEventListener === 'function') {
+    guideModes.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-mode-link]');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const mode = a.dataset.modeLink;
+      if (mode === 'lang-en' || mode === 'lang-es') {
+        e.preventDefault();
+        switchLanguage(mode === 'lang-es' ? 'es' : 'en');
+        return;
+      }
       e.preventDefault();
-      switchLanguage(a.dataset.modeLink === 'lang-es' ? 'es' : 'en');
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {}
+      if (mode === 'daily') {
+        if (window.TuneUpDailyUI && typeof window.TuneUpDailyUI.showDailyHub === 'function') window.TuneUpDailyUI.showDailyHub();
+        else startDaily();
+      } else if (mode === 'classic' || mode === 'artist' || mode === 'spotify') {
+        if ($('#lobby') && $('#lobby').hidden) UI.lobby();
+        setClassicTab(mode);
+        const focusEl = mode === 'classic' ? $('#start') : mode === 'artist' ? $('#openCustom') : $('#spotifyUrl');
+        if (focusEl && typeof focusEl.focus === 'function') { try { focusEl.focus(); } catch (err) {} }
+      } else if (mode === 'duel') {
+        if (launchDuelMode) launchDuelMode();
+      } else if (mode === 'detective') {
+        if (launchArtistMode) launchArtistMode('free');
+      } else if (['cover', 'mv', 'hair', 'fact', 'lyric', 'finish'].includes(mode)) {
+        if (window.TuneUpDailyUI && typeof window.TuneUpDailyUI.startFreeMiniGame === 'function') {
+          window.TuneUpDailyUI.startFreeMiniGame(mode);
+        }
+      }
     });
   }
   if ($('#setAutoplay')) {
@@ -5423,7 +5446,7 @@
       try { entries = BK.collect(localStorage); } catch (e) { entries = {}; }
       const keys = Object.keys(entries);
       if (!keys.length) {
-        setBackupMsg('No saved progress yet — play a round or change a setting first.', 'err');
+        setBackupMsg(I18N ? tr('msgBackupEmpty') : 'No saved progress yet — play a round or change a setting first.', 'err');
         return;
       }
       const code = BK.encode(entries);
@@ -5437,7 +5460,8 @@
         copied = copyTextSync(code);
       }
       if (copied) {
-        setBackupMsg('Backup code copied (' + keys.length + (keys.length === 1 ? ' item' : ' items') + '). Paste it on another device to restore.', 'ok');
+        const unit = I18N ? tr(keys.length === 1 ? 'unitItem' : 'unitItems') : (keys.length === 1 ? 'item' : 'items');
+        setBackupMsg(I18N ? tr('msgBackupCopiedItems', { n: keys.length, unit }) : 'Backup code copied (' + keys.length + ' ' + unit + '). Paste it on another device to restore.', 'ok');
         toast(I18N ? tr('toastBackupCopied') : 'Backup code copied!');
       } else {
         setBackupMsg(I18N ? tr('toastBackupManual') : 'Code generated above — select and copy it manually.', 'ok');
@@ -5460,9 +5484,10 @@
       if (restoreArmedCode !== raw) {
         disarmSettingsActions();
         restoreArmedCode = raw;
-        ((btn.querySelector && btn.querySelector('.lbl')) || btn).textContent = 'Confirm restore';
+        ((btn.querySelector && btn.querySelector('.lbl')) || btn).textContent = I18N ? tr('confirmRestore') : 'Confirm restore';
         btn.classList.add('is-armed');
-        setBackupMsg('Valid backup (' + parsed.count + (parsed.count === 1 ? ' item' : ' items') + '). Click "Confirm restore" to replace progress on this device.', 'ok');
+        const unit = I18N ? tr(parsed.count === 1 ? 'unitItem' : 'unitItems') : (parsed.count === 1 ? 'item' : 'items');
+        setBackupMsg(I18N ? tr('msgBackupValid', { n: parsed.count, unit }) : 'Valid backup (' + parsed.count + ' ' + unit + '). Click "Confirm restore" to replace progress on this device.', 'ok');
         return;
       }
       try {
@@ -5470,11 +5495,12 @@
         disarmSettingsActions();
         reloadPersistedState();
         refreshBackupPreview();
-        setBackupMsg('Restored ' + written + (written === 1 ? ' item' : ' items') + '! Your stats, streaks, and settings are loaded.', 'ok');
+        const unit = I18N ? tr(written === 1 ? 'unitItem' : 'unitItems') : (written === 1 ? 'item' : 'items');
+        setBackupMsg(I18N ? tr('msgBackupRestored', { n: written, unit }) : 'Restored ' + written + ' ' + unit + '! Your stats, streaks, and settings are loaded.', 'ok');
         toast(I18N ? tr('toastRestored') : 'Progress restored!');
       } catch (e) {
         disarmSettingsActions();
-        setBackupMsg('Could not save restored data in this browser.', 'err');
+        setBackupMsg(I18N ? tr('msgBackupSaveErr') : 'Could not save restored data in this browser.', 'err');
       }
     };
   }
@@ -5496,7 +5522,7 @@
       reloadPersistedState();
       if ($('#backupCode')) $('#backupCode').value = '';
       syncBackupClearBtn();
-      setBackupMsg('All TuneUp data on this device has been erased.', 'ok');
+      setBackupMsg(I18N ? tr('msgBackupErased') : 'All TuneUp data on this device has been erased.', 'ok');
       toast(I18N ? tr('toastAllReset') : 'All data reset');
     };
   }
