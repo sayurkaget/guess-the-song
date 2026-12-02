@@ -3,7 +3,7 @@
    ke server (no-cache / ETag) agar update langsung masuk dan file besar seperti
    songs.js tetap hemat kuota via 304 Not Modified saat belum berubah. */
 
-const CACHE = 'gts-v214-wave167-hide-mobile-volume';
+const CACHE = 'gts-v215-wave168-lyric-openings-audit';
 const SHELL = [
   './',
   './index.html',

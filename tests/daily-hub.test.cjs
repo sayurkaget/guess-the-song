@@ -147,7 +147,7 @@ test('TUNEUP_DAILY_HUB_DATA banks are verified against songs.js and ArtistDetect
   assert.equal(byTitle.get('Firework')[8], 7);
   assert.equal(byTitle.get("Sweet Child O' Mine")[8], 44);
   assert.equal(byTitle.get('good 4 u')[8], 5);
-  assert.equal(byTitle.get("Don't Start Now")[8], 32);
+  assert.equal(byTitle.get("Don't Start Now")[8], 1);
   assert.equal(byTitle.get('Lose Yourself')[7], 'Wj7lL6eDOqc');
   assert.equal(byTitle.get('Take On Me')[7], 'MIgK3zOk0zg');
   assert.equal(byTitle.get('Numb')[7], 'vuFdq_jWeko');
@@ -579,14 +579,23 @@ test('Wave 119 mini-game challenge links round-trip spoiler-free and badge backf
   assert.match(html, /id="backupPaste"/, 'Settings backup must include one-tap Paste button');
   assert.match(html, /data-mode-link="finish"/, 'Footer nav must link to /finish-the-lyric');
   assert.match(appJs, /#backupClear/, 'app.js must wire #backupClear handler');
-  // Wave 159: Lyric Guess Line-1 anti-spoiler invariant + ES Stats/Backup & SPA footer wiring
+  // Wave 168: Lyric Guess authentic opening lyrics, zero censorship & accurate timestamps
   for (const row of Data.lyricBank) {
-    const cleanTitle = String(row[1] || '').replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
-    const l0 = String((row[6] || [])[0] || '').toLowerCase();
-    if (cleanTitle.length >= 5) {
-      assert.ok(!l0.includes(cleanTitle), `lyricBank Line 1 must not spoil title "${row[1]}": "${row[6][0]}"`);
+    assert.equal(row[6].length, 5, `lyricBank must have 5 lines for "${row[1]}"`);
+    for (const ln of row[6]) {
+      assert.doesNotMatch(ln, /\*{2,}|\b[a-z]-$/i, `lyricBank must never censor lyrics in "${row[1]}": "${ln}"`);
     }
   }
+  const byLTitle = (t) => Data.lyricBank.find((r) => r[1] === t);
+  assert.match(byLTitle('Hey Jude')[6][0], /^Hey Jude, don't make it bad/i);
+  assert.equal(byLTitle('Hey Jude')[8], 0);
+  assert.match(byLTitle('Sign of the Times')[6][0], /^Just stop your crying, it's a sign of the times/i);
+  assert.match(byLTitle('Sweater Weather')[6][0], /^And all I am is a man/i);
+  assert.match(byLTitle('Shallow')[6][0], /^Tell me something, girl/i);
+  assert.match(byLTitle('Heather')[6][0], /^I still remember, third of December/i);
+  assert.match(byLTitle('Unstoppable')[6][0], /^All smiles, I know what it takes to fool this town/i);
+  assert.match(byLTitle('I Took a Pill in Ibiza')[6][0], /^I took a pill in Ibiza/i);
+  assert.ok(byLTitle("Don't Start Now")[8] <= 3, "Don't Start Now must start at intro (~1s), not chorus (32s)");
   assert.match(appJs, /guideModes\.addEventListener\('click'/, 'app.js must intercept footer mode links for SPA navigation');
   assert.match(appJs, /tr\('confirmRestore'\)/, 'Backup confirm restore button must be localized');
 });
