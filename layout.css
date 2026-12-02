@@ -566,6 +566,14 @@ body[data-anim="off"] #lobby .multi-menu{animation:none}
 @media(max-width:520px){
   #agVolSlot{width:100%;margin-left:0;justify-content:flex-start;padding-top:.2rem}
 }
+@media(hover:none) and (pointer:coarse),(max-width:720px){
+  #volDock,
+  .vol,
+  .vol-slot,
+  .modal-vol-slot,
+  #agVolSlot,
+  .mg-vol-slot{display:none !important}
+}
 
 .guess-card{
   position:relative;

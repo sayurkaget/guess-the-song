@@ -436,11 +436,17 @@
 
   /* ================= state ================= */
 
+  function isMobileNoVolume() {
+    try {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+      return window.matchMedia('(hover: none) and (pointer: coarse), (max-width: 720px)').matches;
+    } catch (e) { return false; }
+  }
   const S = {
     genre:  LS.get('tl:genre', 'all'),
     era:    LS.get('tl:era', 'all'),
-    vol:    LS.get('tl:vol', 0.8),
-    muted:  LS.get('tl:muted', false),
+    vol:    isMobileNoVolume() ? 1 : LS.get('tl:vol', 0.8),
+    muted:  isMobileNoVolume() ? false : LS.get('tl:muted', false),
 
     stage: 0,        // tahap ke-0..4 dalam sesi ini
     stages: [],      // hasil tiap tahap: {slug,title,artist,guesses,done,won}
@@ -5688,8 +5694,13 @@
     S.genre = normalizeMulti(LS.get('tl:genre', 'all'), GENRE_KEYS);
     S.era = normalizeMulti(LS.get('tl:era', 'all'), ERA_KEYS);
     const v = Number(LS.get('tl:vol', 0.8));
-    S.vol = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8;
-    S.muted = !!LS.get('tl:muted', false);
+    if (isMobileNoVolume()) {
+      S.vol = 1;
+      S.muted = false;
+    } else {
+      S.vol = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8;
+      S.muted = !!LS.get('tl:muted', false);
+    }
     audio.volume = S.muted ? 0 : S.vol;
     if (typeof syncVolumeUI === 'function') syncVolumeUI();
     else {
