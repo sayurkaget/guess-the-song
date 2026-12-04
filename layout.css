@@ -1477,6 +1477,7 @@ body[data-anim="off"] .fan-disc{transition:none}
   #customModal .custom-quick-head{flex-wrap:wrap;row-gap:.35rem}
   #customModal .custom-quick-clear{min-height:34px;padding:.28rem .58rem}
   #customModal .artist-chip{min-height:36px;padding:.42rem .78rem}
+#customModal .artist-chip:has(.artist-chip-avatar){padding:.24rem .74rem .24rem .28rem}
   #feedbackModal .fb-pill{font-size:.75rem;padding:.44rem .36rem;gap:.28rem;min-height:40px}
   #feedbackModal .fb-pill svg{width:14px;height:14px}
   #feedbackModal input:not([type=hidden]),
@@ -1780,7 +1781,7 @@ body[data-diff="artist"]{--acc:#a855f7;--acc-l:#d8b4fe;--acc-rgb:168,85,247}
 .ag-dd .dd-item.sel{background:rgba(168,85,247,.16)}
 .ag-dd .dd-item.tried{opacity:.42;cursor:not-allowed}
 .ag-dd-art{
-  width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;
+  width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
   border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);
 }
 .ag-dd-meta{
@@ -1848,7 +1849,7 @@ body[data-diff="artist"]{--acc:#a855f7;--acc-l:#d8b4fe;--acc-rgb:168,85,247}
 }
 .ag-result-main{display:flex;align-items:center;gap:.95rem;min-width:0}
 .ag-result-art{
-  width:68px;height:68px;border-radius:50%;object-fit:cover;flex:none;
+  width:68px;height:68px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
   border:2px solid rgba(37,224,125,.65);box-shadow:0 10px 24px rgba(0,0,0,.55);
 }
 .ag-result-banner[data-won="0"] .ag-result-art{border-color:rgba(242,85,90,.6)}
@@ -1900,7 +1901,7 @@ body[data-diff="artist"]{--acc:#a855f7;--acc-l:#d8b4fe;--acc-rgb:168,85,247}
 }
 .ag-guess-who{display:flex;align-items:center;gap:.65rem;min-width:0}
 .ag-guess-avatar{
-  width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;
+  width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
   border:1px solid rgba(255,255,255,.18);
 }
 .ag-guess-name{
@@ -2250,6 +2251,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
     color:var(--ink);white-space:nowrap;
   }
   #customModal .artist-chip{min-height:34px;padding:.36rem .72rem;font-size:.78rem}
+  #customModal .artist-chip:has(.artist-chip-avatar){padding:.22rem .66rem .22rem .26rem}
 
   /* Stats & Badges modal: breathable 1-col horizontal badges + crisp stat labels */
   #statsModal .statgrid small{font-size:.66rem;white-space:nowrap}

@@ -28,6 +28,8 @@ test('ArtistDetective buildRoster resolves all 530 iconic artists against songs.
     assert.ok(a.rank >= 1 && a.rank <= 530 && !ranks.has(a.rank), 'invalid or duplicate rank: ' + a.rank);
     ranks.add(a.rank);
     assert.ok(a.art && a.art.startsWith('http'), 'missing cover art for ' + a.name);
+    assert.match(a.art, /^https:\/\/(?:i\.scdn\.co\/image\/|cdn-images\.dzcdn\.net\/images\/artist\/)/, 'artist roster must use real profile photo (not album art) for ' + a.name + ': ' + a.art);
+    assert.equal(ArtistDetective.getArtistPhoto(a.name), a.art, 'getArtistPhoto must match roster art for ' + a.name);
     assert.ok(a.topSong && a.topSong.trackId > 0, 'missing topSong trackId for ' + a.name);
     assert.ok(a.hintSong && a.hintSong.trackId > 0, 'missing hintSong trackId for ' + a.name);
     if (a.type === 'Solo') assert.equal(a.members, 1, 'Solo must have 1 member: ' + a.name);

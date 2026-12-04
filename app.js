@@ -237,9 +237,12 @@
   function ambientSampleUrl(rawUrl) {
     const url = String(rawUrl || '').trim();
     if (!url) return '';
-    return url.replace(/\/\d+x\d+bb\.(jpg|png|webp)(\?.*)?$/i, (m, ext, qs) => {
-      return (m.startsWith('/100x100bb.') ? '/96x96bb.' : '/100x100bb.') + ext + (qs || '');
-    });
+    return url
+      .replace(/\/\d+x\d+bb\.(jpg|png|webp)(\?.*)?$/i, (m, ext, qs) => {
+        return (m.startsWith('/100x100bb.') ? '/96x96bb.' : '/100x100bb.') + ext + (qs || '');
+      })
+      .replace(/\/ab67616100005174([a-f0-9]{24})/i, '/ab6761610000f178$1')
+      .replace(/\/250x250-000000-80-0-0\.jpg$/i, '/56x56-000000-80-0-0.jpg');
   }
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
@@ -2473,10 +2476,71 @@
     return songs;
   }
 
-  // Daftar artis untuk dropdown pencarian; cocok persis/awalan didahulukan.
+  const customArtistPhotos = new Map();
+  const customArtistPhotosTried = new Set();
+  function getArtistPhotoUrl(name) {
+    const raw = String(name || '').trim();
+    if (!raw) return '';
+    if (typeof window !== 'undefined' && window.ArtistDetective && typeof window.ArtistDetective.getArtistPhoto === 'function') {
+      const sp = window.ArtistDetective.getArtistPhoto(raw);
+      if (sp) return sp;
+    }
+    return customArtistPhotos.get(norm(raw)) || '';
+  }
+  function artistInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  function swapArtistAvatars(host, key, url) {
+    if (!host || !key || !url || typeof host.querySelectorAll !== 'function') return;
+    host.querySelectorAll('[data-ap]').forEach((el) => {
+      if (el.dataset && el.dataset.ap === key && el.parentNode) {
+        const img = document.createElement('img');
+        img.className = el.classList && el.classList.contains('artist-chip-avatar') ? 'artist-chip-avatar' : 'artist-avatar';
+        img.src = url;
+        img.alt = '';
+        el.parentNode.replaceChild(img, el);
+      }
+    });
+  }
+  function hydrateCustomArtistPhotos(names) {
+    if (typeof fetch !== 'function' || !Array.isArray(names) || !names.length) return;
+    if (typeof window === 'undefined' || !window.ArtistDetective || typeof window.ArtistDetective.getArtistPhoto !== 'function') return;
+    const missing = [];
+    const seen = new Set();
+    for (let i = 0; i < names.length; i++) {
+      const nm = String(names[i] || '').trim();
+      const k = norm(nm);
+      if (!k || seen.has(k) || customArtistPhotosTried.has(k) || getArtistPhotoUrl(nm)) continue;
+      seen.add(k);
+      customArtistPhotosTried.add(k);
+      missing.push(nm);
+      if (missing.length >= 6) break;
+    }
+    if (!missing.length) return;
+    fetch('/api/artist-photo?names=' + encodeURIComponent(missing.join('|')))
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((d) => {
+        const map = d && d.photos && typeof d.photos === 'object' ? d.photos : null;
+        if (!map) return;
+        for (const [rawKey, url] of Object.entries(map)) {
+          if (!url || !/^https:\/\//.test(url)) continue;
+          const k = norm(rawKey);
+          if (!k) continue;
+          customArtistPhotos.set(k, url);
+          swapArtistAvatars($('#artistResults'), k, url);
+          swapArtistAvatars($('#customQuick'), k, url);
+        }
+      })
+      .catch(() => {});
+  }
+
+  // Daftar artis untuk dropdown pencarian; cocok persis/awalan + artis roster utama didahulukan.
   async function searchArtists(q) {
     const url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(q) +
-                '&entity=musicArtist&limit=8&country=US';
+                '&entity=musicArtist&limit=10&country=US';
     const res = await fetch(url);
     if (!res.ok) return [];
     const data = JSON.parse(await res.text());
@@ -2487,9 +2551,13 @@
       const na = norm(r.artistName);
       let sc = 3;
       if (na === nq) sc = 0; else if (na.indexOf(nq) === 0) sc = 1; else if (na.indexOf(nq) >= 0) sc = 2;
-      list.push({ id: r.artistId, name: r.artistName, genre: r.primaryGenreName || '', sc });
+      const known = (typeof window !== 'undefined' && window.ArtistDetective && typeof window.ArtistDetective.getArtistPhoto === 'function' && window.ArtistDetective.getArtistPhoto(r.artistName)) ? 1 : 0;
+      list.push({ id: r.artistId, name: r.artistName, genre: r.primaryGenreName || '', sc, known });
     }
-    list.sort((a, b) => a.sc - b.sc || a.name.length - b.name.length);
+    const rank = (x) => (x.sc === 0 && x.known) ? 0
+      : (x.sc === 1 && x.known) ? 1
+      : (x.sc === 0 ? 2 : (x.sc === 1 ? 3 : (x.sc === 2 && x.known ? 4 : (x.known ? 5 : x.sc + 4))));
+    list.sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length);
     return list.slice(0, 6);
   }
 
@@ -2788,12 +2856,19 @@
     if (!host) return;
     if (!visible) { host.hidden = true; return; }
     const { recent, avail, size, popular } = popularState();
+    const chipHtml = (a) => {
+      const pic = getArtistPhotoUrl(a.name);
+      const av = pic
+        ? '<img class="artist-chip-avatar" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async">'
+        : '<span class="artist-chip-avatar ph" data-ap="' + esc(norm(a.name)) + '" aria-hidden="true">' + esc(artistInitials(a.name)) + '</span>';
+      return '<button type="button" class="artist-chip" data-id="' + esc(String(a.id)) +
+        '" data-name="' + esc(a.name) + '">' + av + '<span>' + esc(a.name) + '</span></button>';
+    };
     const chipGroup = (lbl, items, actionHtml) => items.length
       ? '<div class="custom-quick-group"><div class="custom-quick-head"><span class="custom-quick-lbl">' + esc(lbl) + '</span>' +
         (actionHtml || '') +
         '</div><div class="custom-chips">' +
-        items.map((a) => '<button type="button" class="artist-chip" data-id="' + esc(String(a.id)) +
-        '" data-name="' + esc(a.name) + '">' + esc(a.name) + '</button>').join('') + '</div></div>'
+        items.map(chipHtml).join('') + '</div></div>'
       : '';
     const clearLbl = I18N ? tr('clearBtn') : 'Clear';
     const refreshLbl = I18N ? tr('refreshBtn') : '↻ Refresh';
@@ -2808,6 +2883,7 @@
     const popularActions = '<div class="custom-quick-actions">' + surpriseBtn + refreshBtn + '</div>';
     host.innerHTML = chipGroup(recentLbl, recent, clearBtn) + chipGroup(popularLbl, popular, popularActions);
     host.hidden = !host.innerHTML;
+    hydrateCustomArtistPhotos([...recent, ...popular].map((a) => a.name));
   }
   function openCustom() {
     ensureSongsLoaded();
@@ -2825,14 +2901,20 @@
   function renderArtists(list) {
     const box = $('#artistResults');
     if (!list.length) { box.scrollTop = 0; box.hidden = true; box.innerHTML = ''; renderQuickArtists(true); return; }
-    box.innerHTML = list.map((a) =>
-      '<li><button type="button" class="artist-row" data-id="' + esc(String(a.id)) +
-      '" data-name="' + esc(a.name) + '"><span class="artist-name">' + esc(a.name) + '</span>' +
-      (a.genre ? '<span class="artist-genre">' + esc(a.genre) + '</span>' : '') +
-      '</button></li>').join('');
+    box.innerHTML = list.map((a) => {
+      const pic = getArtistPhotoUrl(a.name);
+      const av = pic
+        ? '<img class="artist-avatar" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async">'
+        : '<span class="artist-avatar ph" data-ap="' + esc(norm(a.name)) + '" aria-hidden="true">' + esc(artistInitials(a.name)) + '</span>';
+      return '<li><button type="button" class="artist-row" data-id="' + esc(String(a.id)) +
+        '" data-name="' + esc(a.name) + '">' + av + '<span class="artist-name">' + esc(a.name) + '</span>' +
+        (a.genre ? '<span class="artist-genre">' + esc(a.genre) + '</span>' : '') +
+        '</button></li>';
+    }).join('');
     box.hidden = false;
     box.scrollTop = 0;
     renderQuickArtists(false);
+    hydrateCustomArtistPhotos(list.map((a) => a.name));
   }
 
   /* ================= daily challenge ================= */

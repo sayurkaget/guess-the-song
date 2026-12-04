@@ -843,12 +843,20 @@ body[data-diff="custom"]{--acc:#3db6f5;--acc-l:#5ec8ff;--acc-d:#1f93d6;--acc-rgb
 #artistQ:focus{border-color:rgba(61,182,245,.6);background:rgba(255,255,255,.07)}
 .custom-results{list-style:none;margin:.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
 .artist-row{
-  width:100%;text-align:left;display:flex;align-items:baseline;gap:.6rem;
-  padding:.62rem .7rem;border-radius:10px;background:none;color:var(--ink);
+  width:100%;text-align:left;display:flex;align-items:center;gap:.68rem;
+  padding:.5rem .7rem;border-radius:10px;background:none;color:var(--ink);
   font-family:var(--fs);font-size:.95rem;
 }
+.artist-avatar{
+  width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+}
+.artist-avatar.ph{
+  display:inline-grid;place-items:center;font-size:.74rem;font-weight:800;
+  color:var(--dim);letter-spacing:.02em;
+}
 .artist-row:hover,.artist-row:focus-visible{background:rgba(61,182,245,.14)}
-.artist-name{font-weight:600}
+.artist-name{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .artist-genre{margin-left:auto;font-size:.75rem;color:var(--dimmer);flex:none;align-self:center}
 .custom-hint{margin:1.05rem 0 .2rem;font-size:.8rem;color:var(--dimmer);text-align:center;line-height:1.5}
 .custom-hint.warn{color:var(--bad)}
@@ -870,10 +878,19 @@ body[data-diff="custom"]{--acc:#3db6f5;--acc-l:#5ec8ff;--acc-d:#1f93d6;--acc-rgb
 .custom-quick-clear:disabled{opacity:.45;cursor:not-allowed}
 .custom-chips{display:flex;flex-wrap:wrap;gap:.4rem}
 .artist-chip{
+  display:inline-flex;align-items:center;gap:.42rem;
   padding:.42rem .8rem;border-radius:999px;
   background:var(--surf);border:1px solid var(--line);
   color:var(--ink);font-size:.8rem;font-weight:600;
   transition:background .15s,border-color .15s,color .15s;
+}
+.artist-chip:has(.artist-chip-avatar){padding:.24rem .72rem .24rem .28rem}
+.artist-chip-avatar{
+  width:22px;height:22px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+}
+.artist-chip-avatar.ph{
+  display:inline-grid;place-items:center;font-size:.6rem;font-weight:800;color:var(--dim);
 }
 .artist-chip:hover,.artist-chip:focus-visible{
   background:rgba(61,182,245,.14);border-color:rgba(61,182,245,.45);color:#fff;
