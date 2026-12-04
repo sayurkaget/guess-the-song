@@ -353,6 +353,17 @@ body[data-anim="off"] #lobby .multi-menu{animation:none}
   background:rgba(255,255,255,.045);border:1px solid var(--line);
   color:var(--dim);font-size:.74rem;font-weight:600;
 }
+#game .gamemode:has(.gamemode-avatar){
+  display:inline-flex;align-items:center;gap:.38rem;
+  padding:.18rem .68rem .18rem .22rem;
+}
+#game .gamemode .pill-txt,.run-kicker .pill-txt{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.gamemode-avatar{
+  width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);
+}
 #game .steps.live{
   display:grid;grid-template-columns:repeat(var(--step-cols,5),minmax(0,1fr));gap:.45rem;
   width:100%;margin:0 0 1.05rem;padding:0;
@@ -630,6 +641,7 @@ body[data-anim="off"] #lobby .multi-menu{animation:none}
   .wrap:has(#game:not([hidden])) .logo{font-size:1.9rem}
   #game .gamebar{margin-bottom:.65rem}
   #game .gamemode{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #game .gamemode:has(.gamemode-avatar){padding:.16rem .6rem .16rem .2rem}
   #game .steps.live{gap:.24rem;margin-bottom:.68rem}
   #game .steps.live li{padding:.38rem .1rem;font-size:.63rem;letter-spacing:-.01em}
   #game .steps.live.many{gap:.32rem;margin-bottom:.52rem;padding:.18rem .1rem .46rem}
@@ -918,6 +930,14 @@ body[data-anim="off"] .fan-disc::before{animation:none}
 }
 .run-kicker[data-mode="duel"]{
   background:rgba(245,177,61,.13);border-color:rgba(245,177,61,.32);color:#ffd06b;
+}
+.run-kicker:has(.run-mode-avatar){
+  display:inline-flex;align-items:center;gap:.38rem;
+  padding:.16rem .66rem .16rem .2rem;
+}
+.run-mode-avatar{
+  width:18px;height:18px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
+  border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
 }
 .run-scoreline{grid-column:2;grid-row:2;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin-top:0}
 .run-hero:has(.run-fan[hidden]) .run-scoreline{grid-column:1 / -1}
@@ -1784,6 +1804,10 @@ body[data-diff="artist"]{--acc:#a855f7;--acc-l:#d8b4fe;--acc-rgb:168,85,247}
   width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;
   border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);
 }
+.ag-dd-art.ph,.ag-guess-avatar.ph{
+  display:inline-grid;place-items:center;font-size:.74rem;font-weight:800;
+  color:var(--dim);letter-spacing:.02em;background:rgba(255,255,255,.06);
+}
 .ag-dd-meta{
   margin-left:auto;font-size:.73rem;font-weight:700;color:#d8b4fe;
   padding:.18rem .52rem;border-radius:999px;
@@ -2214,6 +2238,7 @@ body[data-anim="off"] .set-switch .set-knob{transition:none}
     max-width:calc(100% - 2.65rem);
     font-size:.62rem;letter-spacing:.06em;padding:.2rem .62rem;
   }
+  .sheet.run-sheet .run-kicker:has(.run-mode-avatar){padding:.14rem .58rem .14rem .18rem}
   .sheet.run-sheet .run-fan{grid-column:1;grid-row:2;width:82px;height:62px}
   .sheet.run-sheet .run-fan.count-2{width:74px}
   .sheet.run-sheet .run-fan.single{width:76px;height:62px}

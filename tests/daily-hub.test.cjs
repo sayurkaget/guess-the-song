@@ -101,6 +101,7 @@ test('TUNEUP_DAILY_HUB_DATA banks are verified against songs.js and ArtistDetect
   assert.ok(Array.isArray(Data.albumBank) && Data.albumBank.length >= 285);
   assert.ok(Array.isArray(Data.factBank) && Data.factBank.length >= 260);
   assert.equal(Data.hairBank.filter((r) => String(r[2]).includes('upload.wikimedia.org')).length, 0, 'hairBank must use thumb.wikimedia.org thumbnails');
+  assert.equal(Data.hairBank.filter((r) => String(r[2]).includes('www.theaudiodb.com')).length, 0, 'hairBank must use r2.theaudiodb.com instead of dead www.theaudiodb.com');
 
   const trackIds = new Set(songs.map((s) => String(s[7] || '')));
   for (const row of Data.albumBank) {

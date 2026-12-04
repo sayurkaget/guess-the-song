@@ -2467,6 +2467,28 @@
         `</div>` +
       `</div>`;
 
+    const hairImgEl = $('#mgHairImg');
+    if (hairImgEl) {
+      hairImgEl.onerror = () => {
+        if (hairImgEl.dataset && hairImgEl.dataset.fb) return;
+        if (hairImgEl.dataset) hairImgEl.dataset.fb = '1';
+        const AD = typeof window !== 'undefined' ? window.ArtistDetective : null;
+        const rawFb = AD && typeof AD.getArtistPhoto === 'function' ? AD.getArtistPhoto(st.artistName) : '';
+        if (!rawFb) return;
+        const hdFb = rawFb
+          .replace('/ab67616100005174', '/ab6761610000e5eb')
+          .replace('/250x250-000000-80-0-0.jpg', '/500x500-000000-80-0-0.jpg');
+        st.imgUrl = hdFb;
+        st.hasCrop = false;
+        st.imgStyle = '';
+        st.curtains = HAIR_CURTAIN_PCTS;
+        hairImgEl.classList.remove('is-framed');
+        hairImgEl.removeAttribute('style');
+        hairImgEl.src = hdFb;
+        updateHairCurtain(st.done);
+      };
+    }
+
     bindMiniSearch({
       placeholder: t('Search musician name…', 'Busca el nombre del músico…'),
       mode: 'artist',

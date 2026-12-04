@@ -237,12 +237,16 @@
   function ambientSampleUrl(rawUrl) {
     const url = String(rawUrl || '').trim();
     if (!url) return '';
-    return url
+    const out = url
       .replace(/\/\d+x\d+bb\.(jpg|png|webp)(\?.*)?$/i, (m, ext, qs) => {
         return (m.startsWith('/100x100bb.') ? '/96x96bb.' : '/100x100bb.') + ext + (qs || '');
       })
       .replace(/\/ab67616100005174([a-f0-9]{24})/i, '/ab6761610000f178$1')
       .replace(/\/250x250-000000-80-0-0\.jpg$/i, '/56x56-000000-80-0-0.jpg');
+    if (out === url && /^https:\/\/i\.scdn\.co\/image\//i.test(out)) {
+      return out + (out.includes('?') ? '&' : '?') + 'vibe=1';
+    }
+    return out;
   }
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
@@ -2501,9 +2505,72 @@
         img.className = el.classList && el.classList.contains('artist-chip-avatar') ? 'artist-chip-avatar' : 'artist-avatar';
         img.src = url;
         img.alt = '';
+        if (el.dataset.apName) img.dataset.apName = el.dataset.apName;
         el.parentNode.replaceChild(img, el);
       }
     });
+  }
+  function setArtistPill(targetEl, text, artistName, avatarCls) {
+    if (!targetEl) return;
+    targetEl.textContent = text;
+    if (targetEl.dataset) {
+      delete targetEl.dataset.apPending;
+      delete targetEl.dataset.apCls;
+      delete targetEl.dataset.apArtist;
+    }
+    const cleanArtist = String(artistName || '').trim();
+    if (!cleanArtist || typeof targetEl.prepend !== 'function') return;
+    const pic = getArtistPhotoUrl(cleanArtist);
+    if (pic) {
+      targetEl.textContent = '';
+      const img = document.createElement('img');
+      img.className = avatarCls;
+      img.src = pic;
+      img.alt = '';
+      img.dataset.apName = cleanArtist;
+      const span = document.createElement('span');
+      span.className = 'pill-txt';
+      span.textContent = text;
+      targetEl.appendChild(img);
+      targetEl.appendChild(span);
+      return;
+    }
+    if (targetEl.dataset) {
+      targetEl.dataset.apPending = norm(cleanArtist);
+      targetEl.dataset.apCls = avatarCls;
+      targetEl.dataset.apArtist = cleanArtist;
+    }
+    hydrateCustomArtistPhotos([cleanArtist]);
+  }
+  function syncPendingArtistPill(targetEl, key, url) {
+    if (!targetEl || !targetEl.dataset || targetEl.dataset.apPending !== key || !url) return;
+    const txt = targetEl.textContent;
+    const artist = targetEl.dataset.apArtist || '';
+    const cls = targetEl.dataset.apCls || 'gamemode-avatar';
+    setArtistPill(targetEl, txt, artist, cls);
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('error', (e) => {
+      const img = e && e.target;
+      if (!img || img.tagName !== 'IMG' || !img.classList || !img.parentNode) return;
+      const isPill = img.classList.contains('gamemode-avatar') || img.classList.contains('run-mode-avatar');
+      const isAv = img.classList.contains('artist-avatar') || img.classList.contains('artist-chip-avatar')
+        || img.classList.contains('ag-dd-art') || img.classList.contains('ag-guess-avatar');
+      if (!isPill && !isAv) return;
+      if (isPill) { img.parentNode.removeChild(img); return; }
+      const ph = document.createElement('span');
+      const baseCls = img.classList.contains('artist-chip-avatar') ? 'artist-chip-avatar'
+        : img.classList.contains('artist-avatar') ? 'artist-avatar'
+        : img.classList.contains('ag-dd-art') ? 'ag-dd-art'
+        : 'ag-guess-avatar';
+      ph.className = baseCls + ' ph';
+      ph.setAttribute('aria-hidden', 'true');
+      const fallbackName = (img.dataset && img.dataset.apName)
+        || (img.closest && img.closest('[data-name]') && img.closest('[data-name]').dataset.name)
+        || '';
+      ph.textContent = artistInitials(fallbackName);
+      img.parentNode.replaceChild(ph, img);
+    }, true);
   }
   function hydrateCustomArtistPhotos(names) {
     if (typeof fetch !== 'function' || !Array.isArray(names) || !names.length) return;
@@ -2532,6 +2599,8 @@
           customArtistPhotos.set(k, url);
           swapArtistAvatars($('#artistResults'), k, url);
           swapArtistAvatars($('#customQuick'), k, url);
+          syncPendingArtistPill($('#gameMode'), k, url);
+          syncPendingArtistPill($('#runModeTag'), k, url);
         }
       })
       .catch(() => {});
@@ -2859,8 +2928,8 @@
     const chipHtml = (a) => {
       const pic = getArtistPhotoUrl(a.name);
       const av = pic
-        ? '<img class="artist-chip-avatar" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async">'
-        : '<span class="artist-chip-avatar ph" data-ap="' + esc(norm(a.name)) + '" aria-hidden="true">' + esc(artistInitials(a.name)) + '</span>';
+        ? '<img class="artist-chip-avatar" src="' + esc(pic) + '" alt="" data-ap-name="' + esc(a.name) + '" loading="lazy" decoding="async">'
+        : '<span class="artist-chip-avatar ph" data-ap="' + esc(norm(a.name)) + '" data-ap-name="' + esc(a.name) + '" aria-hidden="true">' + esc(artistInitials(a.name)) + '</span>';
       return '<button type="button" class="artist-chip" data-id="' + esc(String(a.id)) +
         '" data-name="' + esc(a.name) + '">' + av + '<span>' + esc(a.name) + '</span></button>';
     };
@@ -2904,8 +2973,8 @@
     box.innerHTML = list.map((a) => {
       const pic = getArtistPhotoUrl(a.name);
       const av = pic
-        ? '<img class="artist-avatar" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async">'
-        : '<span class="artist-avatar ph" data-ap="' + esc(norm(a.name)) + '" aria-hidden="true">' + esc(artistInitials(a.name)) + '</span>';
+        ? '<img class="artist-avatar" src="' + esc(pic) + '" alt="" data-ap-name="' + esc(a.name) + '" loading="lazy" decoding="async">'
+        : '<span class="artist-avatar ph" data-ap="' + esc(norm(a.name)) + '" data-ap-name="' + esc(a.name) + '" aria-hidden="true">' + esc(artistInitials(a.name)) + '</span>';
       return '<li><button type="button" class="artist-row" data-id="' + esc(String(a.id)) +
         '" data-name="' + esc(a.name) + '">' + av + '<span class="artist-name">' + esc(a.name) + '</span>' +
         (a.genre ? '<span class="artist-genre">' + esc(a.genre) + '</span>' : '') +
@@ -4371,14 +4440,18 @@
       dockVolume('#gameVolSlot');
       const artistMode = S.runChallenge ? !!S.runChallenge.artistId : !!S.custom;
       document.body.dataset.diff = artistMode ? 'custom' : stageDiffKey(S.stage);  // warna mewarnai seluruh halaman
-      $('#gameMode').textContent = S.daily ? S.daily.day
+      const gameModeTxt = S.daily ? S.daily.day
         : S.runChallenge ? (S.runChallenge.artistLabel ? 'Friend challenge · ' + S.runChallenge.artistLabel : 'Friend challenge')
         : S.custom ? S.custom.label
         : [
           S.genre === 'all' ? null : formatMulti(S.genre, GENRE_KEYS, genreLabel, 2),
           S.era === 'all' ? null : formatMulti(S.era, ERA_KEYS, eraLabel, 2)
         ].filter(Boolean).join(' · ');
-      $('#gameMode').hidden = !$('#gameMode').textContent;
+      const byArtistName = S.runChallenge && S.runChallenge.artistId
+        ? (S.runChallenge.artistLabel || '')
+        : (S.custom && S.custom.kind !== 'spotify' ? (S.custom.label || '') : '');
+      setArtistPill($('#gameMode'), gameModeTxt, byArtistName, 'gamemode-avatar');
+      $('#gameMode').hidden = !gameModeTxt;
       syncBackButton($('#back'), Boolean(dailyHubSongCb));
       if (S.challenge || S.runChallenge) {
         if (typeof document !== 'undefined') document.title = 'Friend Challenge — TuneUp';
@@ -4793,20 +4866,22 @@
           ? (I18N ? tr('playedOf', { p: played, t: count }) : (played + '/' + count + ' played'))
           : '';
         if (S.daily) {
-          modeTag.textContent = (I18N ? tr('dailySongHeading') : 'Daily Challenge') + ' · ' + S.daily.day;
+          setArtistPill(modeTag, (I18N ? tr('dailySongHeading') : 'Daily Challenge') + ' · ' + S.daily.day, '', 'run-mode-avatar');
         } else if (S.runChallenge) {
-          modeTag.textContent = S.runChallenge.artistId
+          const runTxt = S.runChallenge.artistId
             ? (fcTag + ' · ' + (S.runChallenge.artistLabel || (I18N ? tr('tabArtistStat') : 'Artist')))
             : (fcTag + ' · ' + count + ' ' + unitStage);
+          setArtistPill(modeTag, runTxt, S.runChallenge.artistId ? (S.runChallenge.artistLabel || '') : '', 'run-mode-avatar');
         } else if (S.custom) {
-          modeTag.textContent = (I18N ? tr('customTag') : 'Custom') + ' · ' + (S.custom.label || (I18N ? tr('tabArtistStat') : 'Artist')) +
+          const customTxt = (I18N ? tr('customTag') : 'Custom') + ' · ' + (S.custom.label || (I18N ? tr('tabArtistStat') : 'Artist')) +
             (playedLbl ? ' · ' + playedLbl : '');
+          setArtistPill(modeTag, customTxt, S.custom.kind !== 'spotify' ? (S.custom.label || '') : '', 'run-mode-avatar');
         } else {
           const parts = [];
           if (S.genre !== 'all') parts.push(formatMulti(S.genre, GENRE_KEYS, genreLabel, 2));
           if (S.era !== 'all') parts.push(formatMulti(S.era, ERA_KEYS, eraLabel, 2));
           if (playedLbl) parts.push(playedLbl);
-          modeTag.textContent = (I18N ? tr('classicHeading') : 'Classic') + ' · ' + (parts.length ? parts.join(' · ') : (count + ' ' + unitStage));
+          setArtistPill(modeTag, (I18N ? tr('classicHeading') : 'Classic') + ' · ' + (parts.length ? parts.join(' · ') : (count + ' ' + unitStage)), '', 'run-mode-avatar');
         }
       }
 
@@ -7740,7 +7815,7 @@
         return '<article class="ag-guess-card' + (isWin ? ' is-winner' : '') + (isNew ? ' is-new' : '') + fxCls + '">' +
           '<div class="ag-guess-head">' +
             '<div class="ag-guess-who">' +
-              '<img class="ag-guess-avatar" src="' + esc(g.art || '') + '" alt="">' +
+              '<img class="ag-guess-avatar" src="' + esc(g.art || '') + '" alt="" data-ap-name="' + esc(g.name) + '">' +
               '<span class="ag-guess-name">' + esc(g.name) + '</span>' +
             '</div>' +
             '<span class="ag-guess-num">' + esc(I18N ? tr('agGuessNum', { n: num }) : ('Guess #' + num)) + '</span>' +
@@ -7812,7 +7887,7 @@
           b.disabled = tried;
           b.dataset.idx = String(idx);
           b.innerHTML =
-            '<img class="ag-dd-art" src="' + esc(a.art || '') + '" alt="">' +
+            '<img class="ag-dd-art" src="' + esc(a.art || '') + '" alt="" data-ap-name="' + esc(a.name) + '">' +
             '<span class="dd-txt"><b>' + esc(a.name) + '</b><small>' + esc(a.country + ' · ' + a.type) + '</small></span>' +
             '<span class="ag-dd-meta">' + esc(a.genre) + '</span>';
           dd.appendChild(b);
