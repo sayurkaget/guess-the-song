@@ -174,6 +174,20 @@
       </div>
     </section>
 
+    <section class="party-hub-card" id="partyHubCard" aria-labelledby="partyHubHeading">
+      <div class="party-hub-copy">
+        <div class="daily-title-row">
+          <div class="title-with-ico">
+            <svg class="title-ico is-teal" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 19.2c.9-3 3.1-4.6 5.5-4.6s4.6 1.6 5.5 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.2 14.9c2.1.2 3.9 1.5 4.8 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <h2 id="partyHubHeading">Live Party</h2>
+          </div>
+          <span class="mode-pill is-teal" id="partyHubBadge">Multiplayer</span>
+        </div>
+        <span class="daily-meta" id="partyHubMeta">Host a 4-letter room &amp; race friends on 0.1s clips live</span>
+      </div>
+      <button class="btn solid party-hub-cta" id="openParty" type="button">Host or Join</button>
+    </section>
+
     <section class="more-games-card" id="moreGamesCard" aria-labelledby="moreGamesHeading">
       <div class="more-games-head">
         <h2 id="moreGamesHeading">More Music Games</h2>
@@ -314,6 +328,7 @@
 
       <div class="dh-score-actions">
         <button class="btn solid icon-btn" id="dhShareBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M15.6 6.3 8.4 10.7M8.4 13.3l7.2 4.4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg><span class="lbl">Share result</span></button>
+        <button class="btn ghostbtn icon-btn score-card-btn" id="dhCardBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><circle cx="8.8" cy="9.6" r="1.6" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.2 3 3.1-2.8 2.3 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Score card</span></button>
         <button class="btn ghostbtn icon-btn dh-menu-btn" id="dhMenuBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="lbl">Back to menu</span></button>
       </div>
     </div>
@@ -594,6 +609,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M15.6 6.3 8.4 10.7M8.4 13.3l7.2 4.4" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>
           Challenge your friend
         </button>
+        <button class="btn ghostbtn icon-btn score-card-btn" id="agCardBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><circle cx="8.8" cy="9.6" r="1.6" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.2 3 3.1-2.8 2.3 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Score card</span></button>
         <button class="btn solid icon-btn" id="agNextBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.4 5.7M4 12V7m0 5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Next artist</span></button>
       </div>
     </div>
@@ -602,6 +618,9 @@
       <div class="ag-empty">Guess any artist above to reveal Debut Year, Solo/Group Type, Gender, Genre, Country &amp; Global Rank (#1&ndash;#530).</div>
     </div>
   </section>
+
+  <!-- ====== Live Multiplayer Party Room ====== -->
+  <section class="party-game" id="partyGame" hidden aria-label="Live Party Room"></section>
 
   <footer class="foot">
     <button class="feedback-link" id="openFeedback" type="button" aria-haspopup="dialog" aria-controls="feedbackModal"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3v-3H6.5A2.5 2.5 0 0 1 4 14.5v-8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="lbl">Feedback</span></button>
@@ -635,6 +654,37 @@
     <p class="browser-note">Genre shortcuts include every era; era shortcuts include every genre. Combine both using the filters above.</p>
   </section>
 
+  <section class="artist-quiz-browser" id="artistQuizBrowser" aria-labelledby="artistQuizzesTitle">
+    <h2 id="artistQuizzesTitle">Popular Artist Quizzes</h2>
+    <p class="browser-intro" id="artistQuizzesIntro">Jump straight into a 5-song 0.1s clip quiz for global music icons.</p>
+    <div class="artist-quiz-links" id="artistQuizLinks">
+      <a href="/quiz/taylor-swift" data-artist-quiz="taylor-swift" data-artist-id="159260351" data-artist-name="Taylor Swift">Taylor Swift</a>
+      <a href="/quiz/the-weeknd" data-artist-quiz="the-weeknd" data-artist-id="479756766" data-artist-name="The Weeknd">The Weeknd</a>
+      <a href="/quiz/drake" data-artist-quiz="drake" data-artist-id="271256" data-artist-name="Drake">Drake</a>
+      <a href="/quiz/billie-eilish" data-artist-quiz="billie-eilish" data-artist-id="1065981054" data-artist-name="Billie Eilish">Billie Eilish</a>
+      <a href="/quiz/bruno-mars" data-artist-quiz="bruno-mars" data-artist-id="278873078" data-artist-name="Bruno Mars">Bruno Mars</a>
+      <a href="/quiz/ariana-grande" data-artist-quiz="ariana-grande" data-artist-id="412778295" data-artist-name="Ariana Grande">Ariana Grande</a>
+      <a href="/quiz/coldplay" data-artist-quiz="coldplay" data-artist-id="471744" data-artist-name="Coldplay">Coldplay</a>
+      <a href="/quiz/arctic-monkeys" data-artist-quiz="arctic-monkeys" data-artist-id="62820413" data-artist-name="Arctic Monkeys">Arctic Monkeys</a>
+      <a href="/quiz/bts" data-artist-quiz="bts" data-artist-id="883131348" data-artist-name="BTS">BTS</a>
+      <a href="/quiz/bad-bunny" data-artist-quiz="bad-bunny" data-artist-id="1126808565" data-artist-name="Bad Bunny">Bad Bunny</a>
+      <a href="/quiz/olivia-rodrigo" data-artist-quiz="olivia-rodrigo" data-artist-id="979458609" data-artist-name="Olivia Rodrigo">Olivia Rodrigo</a>
+      <a href="/quiz/kendrick-lamar" data-artist-quiz="kendrick-lamar" data-artist-id="368183298" data-artist-name="Kendrick Lamar">Kendrick Lamar</a>
+      <a href="/quiz/eminem" data-artist-quiz="eminem" data-artist-id="111051" data-artist-name="Eminem">Eminem</a>
+      <a href="/quiz/rihanna" data-artist-quiz="rihanna" data-artist-id="63346553" data-artist-name="Rihanna">Rihanna</a>
+      <a href="/quiz/sza" data-artist-quiz="sza" data-artist-id="605800394" data-artist-name="SZA">SZA</a>
+      <a href="/quiz/ed-sheeran" data-artist-quiz="ed-sheeran" data-artist-id="183313439" data-artist-name="Ed Sheeran">Ed Sheeran</a>
+      <a href="/quiz/dua-lipa" data-artist-quiz="dua-lipa" data-artist-id="1031397873" data-artist-name="Dua Lipa">Dua Lipa</a>
+      <a href="/quiz/sabrina-carpenter" data-artist-quiz="sabrina-carpenter" data-artist-id="390647681" data-artist-name="Sabrina Carpenter">Sabrina Carpenter</a>
+      <a href="/quiz/queen" data-artist-quiz="queen" data-artist-id="3296287" data-artist-name="Queen">Queen</a>
+      <a href="/quiz/the-beatles" data-artist-quiz="the-beatles" data-artist-id="136975" data-artist-name="The Beatles">The Beatles</a>
+      <a href="/quiz/one-direction" data-artist-quiz="one-direction" data-artist-id="396754057" data-artist-name="One Direction">One Direction</a>
+      <a href="/quiz/lana-del-rey" data-artist-quiz="lana-del-rey" data-artist-id="464296584" data-artist-name="Lana Del Rey">Lana Del Rey</a>
+      <a href="/quiz/linkin-park" data-artist-quiz="linkin-park" data-artist-id="148662" data-artist-name="Linkin Park">Linkin Park</a>
+      <a href="/quiz/travis-scott" data-artist-quiz="travis-scott" data-artist-id="549236696" data-artist-name="Travis Scott">Travis Scott</a>
+    </div>
+  </section>
+
   <div class="guide-info">
     <section class="guide-about" aria-labelledby="aboutTitle">
       <h2 id="aboutTitle">About the game</h2>
@@ -653,6 +703,7 @@
 
   <nav class="guide-modes" aria-label="Game modes">
     <a href="/daily" data-mode-link="daily">Daily Challenge</a>
+    <a href="/party" data-mode-link="party">Live Party</a>
     <a href="/classic" data-mode-link="classic">Classic</a>
     <a href="/artist" data-mode-link="artist">By Artist</a>
     <a href="/spotify" data-mode-link="spotify">Playlist Quiz</a>
@@ -766,6 +817,7 @@
         </button>
       </div>
       <div class="run-foot-links">
+        <button class="btn ghostbtn customlink icon-btn score-card-btn" id="runCardBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><circle cx="8.8" cy="9.6" r="1.6" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.2 3 3.1-2.8 2.3 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Score card</span></button>
         <button class="btn ghostbtn customlink icon-btn" id="backToMenu" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="lbl">Back to menu</span></button>
       </div>
       <button class="daily-nudge-bar" id="runDailyNudge" type="button" hidden>
@@ -806,6 +858,7 @@
         </button>
       </div>
       <div class="run-foot-links">
+        <button class="btn ghostbtn customlink icon-btn score-card-btn" id="duelCardBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><circle cx="8.8" cy="9.6" r="1.6" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.2 3 3.1-2.8 2.3 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Score card</span></button>
         <button class="btn ghostbtn customlink icon-btn" id="duelMenu" type="button"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="lbl">Back to menu</span></button>
       </div>
       <button class="daily-nudge-bar" id="duelDailyNudge" type="button" hidden>

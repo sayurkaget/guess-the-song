@@ -6,7 +6,9 @@
   const PALETTE = {
     emerald: { acc: '#25e07d', accL: '#58ffad', glow: 'rgba(37,224,125,0.28)' },
     gold:    { acc: '#e3c74a', accL: '#ffe270', glow: 'rgba(227,199,74,0.26)' },
-    purple:  { acc: '#a78bfa', accL: '#c4b5fd', glow: 'rgba(155,123,245,0.30)' }
+    purple:  { acc: '#a78bfa', accL: '#c4b5fd', glow: 'rgba(155,123,245,0.30)' },
+    rose:    { acc: '#fb7185', accL: '#fda4af', glow: 'rgba(244,63,94,0.28)' },
+    blue:    { acc: '#38bdf8', accL: '#7dd3fc', glow: 'rgba(56,189,248,0.26)' }
   };
   const ATTEMPT_COLORS = {
     right: '#25e07d',
@@ -52,6 +54,56 @@
     const host = String((input && input.url) || 'https://tuneup.my.id/')
       .replace(/^https?:\/\//, '')
       .replace(/\/$/, '');
+
+    if (kind === 'hub') {
+      const totalScore = Math.max(0, Math.min(300, Math.round(Number(input.totalScore) || 0)));
+      const day = String(input.day || '');
+      const streak = Math.max(0, Number(input.streak) || 0);
+      const games = (Array.isArray(input.games) ? input.games : []).slice(0, 3).map((g, idx) => ({
+        name: String((g && g.name) || ('Game ' + (idx + 1))),
+        summary: String((g && g.summary) || ''),
+        score: Math.max(0, Math.min(100, Math.round(Number(g && g.score) || 0))),
+        color: String((g && g.color) || '#25e07d')
+      }));
+      const subParts = [];
+      if (day) subParts.push(day);
+      if (streak > 0) subParts.push(streak + '-day streak');
+      if (input.rankNote) subParts.push(String(input.rankNote));
+      return {
+        kind: 'hub',
+        theme: 'emerald',
+        kicker: 'DAILY CHALLENGE',
+        scoreMain: String(totalScore),
+        scoreSub: '/ 300',
+        subtitle: subParts.join(' · ') || '3 daily music games',
+        verdict: String(input.verdict || (totalScore >= 300 ? 'Flawless 300!' : totalScore >= 220 ? 'Crushed today\'s Daily!' : 'Daily Complete')),
+        games,
+        host,
+        cta: String(input.cta || 'Can you beat my /300?'),
+        filename: 'tuneup-daily-' + (day || 'score') + '.png'
+      };
+    }
+
+    if (kind === 'mini') {
+      const themeMap = { cover: 'emerald', mv: 'gold', hair: 'purple', fact: 'gold', lyric: 'blue', finish: 'rose' };
+      const gameId = String(input.gameId || 'cover');
+      const gName = String(input.gameName || 'Mini-Game');
+      const pips = (Array.isArray(input.pips) ? input.pips : []).slice(0, 8);
+      return {
+        kind: 'mini',
+        theme: themeMap[gameId] || 'emerald',
+        kicker: gName.toUpperCase(),
+        scoreMain: String(input.scoreMain != null ? input.scoreMain : '✓'),
+        scoreSub: String(input.scoreSub != null ? input.scoreSub : ''),
+        subtitle: String(input.subtitle || 'Spoiler-free result'),
+        verdict: String(input.verdict || (input.won ? 'Solved!' : 'Round complete')),
+        pips,
+        note: String(input.note || 'Spoiler-free mini-game summary'),
+        host,
+        cta: String(input.cta || 'Can you beat my score?'),
+        filename: 'tuneup-' + gameId + '-score.png'
+      };
+    }
 
     if (kind === 'artist') {
       const won = !!input.won;
@@ -214,7 +266,53 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    if (model.kind === 'artist') {
+    if (model.kind === 'hub') {
+      const games = model.games || [];
+      fitText(ctx, 'TODAY\'S 3-GAME LINEUP', 130, 612, 22, '#9cb6a7', 800, 820, 'left', 'General Sans');
+      games.forEach((g, idx) => {
+        const y = 644 + idx * 134;
+        rr(ctx, 124, y, 832, 112, 22);
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx.fill();
+        ctx.strokeStyle = g.score >= 60 ? g.color : 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        fitText(ctx, g.name, 156, y + 44, 30, '#f2fbf6', 800, 480, 'left', 'Cabinet Grotesk');
+        fitText(ctx, g.summary || (g.score + ' pts'), 156, y + 78, 22, '#9cb6a7', 600, 500, 'left', 'General Sans');
+
+        rr(ctx, 156, y + 92, 540, 8, 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.09)';
+        ctx.fill();
+        if (g.score > 0) {
+          rr(ctx, 156, y + 92, Math.max(12, Math.round(5.4 * g.score)), 8, 4);
+          ctx.fillStyle = g.color;
+          ctx.fill();
+        }
+
+        fitText(ctx, String(g.score), 862, y + 66, 46, g.score > 0 ? g.color : '#7b9486', 800, 120, 'right', 'Unbounded');
+        fitText(ctx, '/100', 928, y + 66, 22, '#9cb6a7', 700, 70, 'right', 'General Sans');
+      });
+    } else if (model.kind === 'mini') {
+      const pips = model.pips && model.pips.length ? model.pips : ['right'];
+      fitText(ctx, model.note, 540, 668, 28, '#9cb6a7', 700, 820, 'center', 'General Sans');
+      const count = pips.length;
+      const box = count <= 3 ? 156 : count <= 5 ? 132 : 96;
+      const gap = count <= 5 ? 24 : 16;
+      const totalW = count * box + (count - 1) * gap;
+      const startX = Math.round(540 - totalW / 2);
+      pips.forEach((p, idx) => {
+        const x = startX + idx * (box + gap);
+        const y = 736;
+        rr(ctx, x, y, box, box, 26);
+        const col = p === 'right' ? pal.acc : p === 'near' ? '#f5b13d' : p === 'wrong' ? '#f2555a' : 'rgba(255,255,255,0.11)';
+        ctx.fillStyle = col;
+        ctx.fill();
+        if (p === 'right' || p === 'wrong') {
+          fitText(ctx, p === 'right' ? '✓' : '✕', x + box / 2, y + Math.round(box * 0.64), Math.round(box * 0.44), p === 'right' ? '#05100b' : '#ffffff', 800, box, 'center', 'General Sans');
+        }
+      });
+    } else if (model.kind === 'artist') {
       const cols = ['DEBUT', 'TYPE', 'GENDER', 'GENRE', 'COUNTRY', 'RANK'];
       const tileW = 114;
       const gapX = 16;
@@ -337,7 +435,7 @@
     }
 
     // Bottom CTA footer
-    fitText(ctx, 'Can you beat my score?', 92, 1172, 46, '#f2fbf6', 800, 896, 'left', 'Cabinet Grotesk');
+    fitText(ctx, model.cta || 'Can you beat my score?', 92, 1172, 46, '#f2fbf6', 800, 896, 'left', 'Cabinet Grotesk');
     fitText(ctx, model.host, 92, 1232, 34, pal.accL, 700, 620, 'left', 'General Sans');
     fitText(ctx, 'Free music games in your browser', 988, 1232, 24, '#7b9486', 600, 440, 'right', 'General Sans');
 
@@ -368,9 +466,12 @@
 
   async function shareOrSave(input) {
     const { file } = await prepareFile(input);
+    const shareText = input && input.shareText ? String(input.shareText) : '';
     try {
       if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'TuneUp Score Card' });
+        const payload = { files: [file], title: 'TuneUp Score Card' };
+        if (shareText) payload.text = shareText;
+        await navigator.share(payload);
         return 'shared';
       }
     } catch (e) {

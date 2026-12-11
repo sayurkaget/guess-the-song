@@ -23,6 +23,16 @@
 .music-tags button:hover{background:rgba(24,216,119,.08);border-color:rgba(24,216,119,.4)}
 .era-tags{font-variant-numeric:tabular-nums}
 .browser-note{max-width:62ch;margin:1.5rem 0 0;font-size:.875rem;line-height:1.65}
+.artist-quiz-browser{border-top:1px solid var(--line);padding:2.25rem 0}
+.artist-quiz-links{display:flex;flex-wrap:wrap;gap:.48rem}
+.artist-quiz-links a{
+  display:inline-flex;align-items:center;min-height:40px;padding:.45rem .88rem;
+  border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.025);color:var(--ink);text-decoration:none;
+  font:500 .86rem/1.35 var(--fs);
+  transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out;
+}
+.artist-quiz-links a:hover{background:rgba(24,216,119,.1);border-color:rgba(24,216,119,.42);color:#fff}
 .guide-info{
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:3rem;
   padding:2.5rem 0;border-top:1px solid var(--line);

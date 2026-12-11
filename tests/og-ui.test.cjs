@@ -527,7 +527,7 @@ test('Wave 81 fixes ID localization in custom/result/run modals & /id SSR, remov
   assert.match(app, /tr\('verdictDailyWon'\)/);
   assert.match(app, /tr\('notPlayed'\)/);
   assert.doesNotMatch(html, /src="score-card\.js"/);
-  assert.doesNotMatch(build, /'score-card\.js'/);
+  assert.match(build, /'score-card\.js'/);
   assert.match(build, /<span class="multi-lbl">Todos los géneros<\/span>/);
   assert.match(build, /<span class="lbl">Logros<\/span>/);
   assert.match(guide, /document\.body\.dataset\.anim === 'off'/);

@@ -2,6 +2,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const output = process.env.OUT_DIR ? path.resolve(process.env.OUT_DIR) : path.join(root, 'dist');
 const site = new URL(process.env.SITE_URL || 'https://tuneup.my.id');
@@ -11,7 +12,7 @@ if (site.protocol !== 'https:' || site.pathname !== '/' || site.search || site.h
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 const files = ['index.html', 'styles.css', 'layout.css', 'site-guide.css', 'site-guide.js', 'app.js', 'songs.js', 'recordings.js',
-  'daily.js', 'daily-pool-v1.js', 'presets.js', 'challenge.js', 'duel-streams-v1.js', 'duel.js', 'artist-game.js', 'daily-hub-data.js', 'daily-hub.js', 'mini-games.js', 'backup.js', 'badges.js', 'i18n.js', 'feedback.js', 'analytics.js',
+  'daily.js', 'daily-pool-v1.js', 'presets.js', 'challenge.js', 'duel-streams-v1.js', 'duel.js', 'artist-game.js', 'daily-hub-data.js', 'daily-hub.js', 'mini-games.js', 'score-card.js', 'party.js', 'backup.js', 'badges.js', 'i18n.js', 'feedback.js', 'analytics.js',
   'app.webmanifest', 'sw.js', 'robots.txt', 'sitemap.xml', '_headers',
   'googlebc29a838b567dfc0.html',
   '7b4e9c2a1f8d4e60b3c5a9d1e2f48076.txt',
@@ -24,6 +25,7 @@ const MINIFY_CSS = new Set(['styles.css', 'layout.css', 'site-guide.css']);
 const MINIFY_JS = new Set([
   'app.js', 'mini-games.js', 'daily-hub-data.js', 'daily-hub.js',
   'duel-streams-v1.js', 'duel.js', 'artist-game.js', 'i18n.js',
+  'score-card.js', 'party.js',
   'presets.js', 'badges.js', 'backup.js', 'feedback.js',
   'recordings.js', 'challenge.js', 'daily.js', 'site-guide.js'
 ]);
@@ -46,7 +48,7 @@ for (const file of buildOrder) {
       .replaceAll('https://tuneup.pages.dev', site.origin)
       .replaceAll('https://tuneup.my.id', site.origin);
     if (file === 'app.js') {
-      for (const lazy of ['duel-streams-v1.js', 'daily-hub-data.js']) {
+      for (const lazy of ['duel-streams-v1.js', 'daily-hub-data.js', 'score-card.js', 'party.js']) {
         const h = assetHashes.get(lazy);
         if (h) contents = contents.replaceAll(`'${lazy}'`, `'${lazy}?v=${h}'`);
       }
@@ -66,7 +68,7 @@ for (const file of buildOrder) {
     }
     if (file === 'analytics.js') contents = contents
       .replace(/location\.hostname === '[^']+'/, 'location.hostname === ' + JSON.stringify(site.hostname));
-    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v197-wave170-hair-r2-artist-polish'");
+    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v198-wave171-party-seo-cards'");
     if (esbuild && MINIFY_CSS.has(file)) {
       contents = esbuild.transformSync(contents, { loader: 'css', minify: true, legalComments: 'none' }).code;
     } else if (esbuild && MINIFY_JS.has(file)) {
@@ -283,6 +285,17 @@ const SEO_PAGES = [
     aboutP2: 'Play unlimited free rounds across 150+ iconic hits, challenge friends on the exact same song, or spin Finish the Lyric in TuneUp’s Daily Challenge.'
   },
   {
+    slug: 'party',
+    lang: 'en',
+    keepHreflang: false,
+    title: 'Live Music Party Rooms — Multiplayer Guess the Song Game | TuneUp',
+    description: 'Host a free multiplayer guess the song party room in your browser. Share a 4-letter room code, race friends live on synchronized audio clips, and climb the live leaderboard.',
+    imageAlt: 'TuneUp Live Party Rooms — Free multiplayer guess the song game with friends',
+    aboutHeading: 'About Live Party Rooms',
+    aboutP1: 'TuneUp Live Party turns guess the song into a real-time multiplayer showdown. Create a room in one tap, share your 4-letter room code or invite link, and listen to synchronized song clips together on phones or computers.',
+    aboutP2: 'Faster correct guesses score more points on the live leaderboard. Choose any era, genre, or custom artist pack with zero sign-up required.'
+  },
+  {
     slug: 'es',
     lang: 'es',
     keepHreflang: true,
@@ -308,6 +321,14 @@ function localizeEsStaticHtml(html) {
     .replace('<span id="dhNextLbl">Next daily in</span>', '<span id="dhNextLbl">Próximo diario en</span>')
     .replace('<span class="dh-kicker" id="dhDoneKicker">DAILY COMPLETE</span>', '<span class="dh-kicker" id="dhDoneKicker">DIARIO COMPLETADO</span>')
     .replace('<span class="lbl">Share result</span>', '<span class="lbl">Compartir resultado</span>')
+    .replaceAll('<span class="lbl">Score card</span>', '<span class="lbl">Tarjeta PNG</span>')
+    .replace('<h2 id="partyHubHeading">Live Party</h2>', '<h2 id="partyHubHeading">Sala en Vivo</h2>')
+    .replace('<span class="mode-pill is-teal" id="partyHubBadge">Multiplayer</span>', '<span class="mode-pill is-teal" id="partyHubBadge">Multijugador</span>')
+    .replace('<span class="daily-meta" id="partyHubMeta">Host a 4-letter room &amp; race friends on 0.1s clips live</span>', '<span class="daily-meta" id="partyHubMeta">Crea una sala de 4 letras y compite en vivo con clips de 0,1s</span>')
+    .replace('id="openParty" type="button">Host or Join</button>', 'id="openParty" type="button">Crear o Unirse</button>')
+    .replace('<h2 id="artistQuizzesTitle">Popular Artist Quizzes</h2>', '<h2 id="artistQuizzesTitle">Quizzes de Artistas Populares</h2>')
+    .replace('<p class="browser-intro" id="artistQuizzesIntro">Jump straight into a 5-song 0.1s clip quiz for global music icons.</p>', '<p class="browser-intro" id="artistQuizzesIntro">Juega al instante un quiz de 5 canciones con clips de 0,1s de tus artistas favoritos.</p>')
+    .replace('>Live Party</a>', '>Sala en Vivo</a>')
     .replace('<span class="lbl">Back to menu</span>', '<span class="lbl">Volver al menú</span>')
     .replace('<span id="dhBackLbl">Change mode</span>', '<span id="dhBackLbl">Cambiar modo</span>')
     .replace('<span id="dhArchiveLbl">Archive</span>', '<span id="dhArchiveLbl">Archivo</span>')
@@ -424,6 +445,157 @@ for (const page of SEO_PAGES) {
   fs.writeFileSync(path.join(output, `${page.slug}.html`), html);
 }
 
+/* Build 100 programmatic global Artist Quiz SEO landing pages (/quiz/<slug>)
+   from verified ArtistDetective + songs.js + POPULAR_ARTISTS (excluding local ID market). */
+function buildArtistQuizPages() {
+  const ctx = { window: {}, console };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'songs.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'duel-streams-v1.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'artist-game.js'), 'utf8'), ctx);
+  const roster = ctx.window.ArtistDetective.buildRoster(ctx.window.SONGS, ctx.window.DUEL_STREAMS_V1);
+
+  const rawApp = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const popMatch = rawApp.match(/const POPULAR_ARTISTS = (\[[\s\S]*?\]);/);
+  const popArr = popMatch ? vm.runInNewContext(popMatch[1]) : [];
+  const popIdByName = new Map(popArr.map((a) => [String(a.name || '').toLowerCase(), String(a.id)]));
+
+  const counts = new Map();
+  for (const s of ctx.window.SONGS) {
+    const k = String(s[1] || '').toLowerCase();
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const slugOf = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/&/g, 'and').replace(/['’ʼ`´.!?,]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+  const picked = [];
+  const seen = new Set();
+  for (const a of roster) {
+    if (a.country === 'Indonesia') continue;
+    const slug = slugOf(a.name);
+    if (!slug || seen.has(slug)) continue;
+    const itunesId = popIdByName.get(a.name.toLowerCase()) || '';
+    const localCnt = counts.get(a.name.toLowerCase()) || 0;
+    if (!itunesId && localCnt < 5) continue;
+    seen.add(slug);
+    picked.push({
+      slug,
+      name: a.name,
+      id: itunesId || ('local:' + a.name),
+      genre: a.genre || 'Music',
+      country: a.country || '',
+      debut: a.debut || '',
+      type: a.type || 'Artist',
+      hit: a.topSong ? a.topSong.title : ''
+    });
+    if (picked.length >= 100) break;
+  }
+
+  // Expand crawlable directory links in built index.html & artist.html to all 100 global artists
+  const fullLinksHtml = picked.map((a) =>
+    `      <a href="/quiz/${escAttr(a.slug)}" data-artist-quiz="${escAttr(a.slug)}" data-artist-id="${escAttr(a.id)}" data-artist-name="${escAttr(a.name)}">${escHtml(a.name)}</a>`
+  ).join('\n');
+  const replaceDir = (srcHtml) => srcHtml.replace(
+    /(<div class="artist-quiz-links" id="artistQuizLinks">)[\s\S]*?(<\/div>)/,
+    `$1\n${fullLinksHtml}\n    $2`
+  );
+  builtIndexHtml = replaceDir(builtIndexHtml);
+  fs.writeFileSync(path.join(output, 'index.html'), builtIndexHtml);
+  const artistHtmlPath = path.join(output, 'artist.html');
+  if (fs.existsSync(artistHtmlPath)) {
+    fs.writeFileSync(artistHtmlPath, replaceDir(fs.readFileSync(artistHtmlPath, 'utf8')));
+  }
+
+  const quizDir = path.join(output, 'quiz');
+  fs.mkdirSync(quizDir, { recursive: true });
+
+  for (const a of picked) {
+    const pageUrl = `${site.origin}/quiz/${a.slug}`;
+    const title = `${a.name} Guess the Song Quiz (0.1s Clips) | TuneUp`;
+    const hitClause = a.hit ? `, including hits like "${a.hit}"` : '';
+    const description = `Play a free ${a.name} guess the song quiz in your browser. Identify 5 ${a.name} tracks from 0.1s to 15s audio clips${hitClause}, challenge friends, or host a live party room.`;
+    const imageAlt = `${a.name} Guess the Song Quiz on TuneUp`;
+    const aboutHeading = `About the ${a.name} Song Quiz`;
+    const metaBits = [a.country, a.genre, a.debut ? `active since ${a.debut}` : ''].filter(Boolean).join(' · ');
+    const aboutP1 = `Test how fast you can recognize ${a.name} songs (${metaBits}) from a split-second intro. Each round picks 5 studio tracks by ${a.name}${hitClause} and starts with a 0.1-second audio clip before unlocking 0.5s, 2s, 8s, and 15s clues.`;
+    const aboutP2 = `Play unlimited ${a.name} quizzes for free with no login, send a spoiler-free 5-song challenge link to friends, or host a Live Party room to race friends in real time.`;
+
+    const artistFaqs = [
+      [`How do I play the ${a.name} song quiz?`, `Press Play to hear a 0.1-second clip of a ${a.name} song. Type your guess in the search box or tap Skip to unlock longer clips up to 15 seconds across 5 rounds.`],
+      [`Is the ${a.name} quiz free?`, `Yes. TuneUp is 100% free in any mobile or desktop browser with no account or Spotify login required.`],
+      [`Can I challenge friends on the same ${a.name} songs?`, `Yes. After finishing your 5-song ${a.name} run, tap Challenge your friend to copy a spoiler-free link with the exact same 5 tracks, or open Live Party to race friends in real time.`]
+    ];
+    const ldGraph = [
+      {
+        '@type': 'WebSite',
+        '@id': `${site.origin}/#website`,
+        name: 'TuneUp',
+        url: `${site.origin}/`,
+        inLanguage: ['en', 'es']
+      },
+      {
+        '@type': ['WebApplication', 'VideoGame'],
+        name: title,
+        url: pageUrl,
+        applicationCategory: 'GameApplication',
+        genre: ['Music Game', 'Guess the Song', `${a.name} Quiz`, a.genre],
+        playMode: ['SinglePlayer', 'MultiPlayer'],
+        operatingSystem: 'Any (web browser)',
+        inLanguage: 'en',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        description,
+        isPartOf: { '@id': `${site.origin}/#website` }
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${pageUrl}#faq`,
+        mainEntity: artistFaqs.map(([q, ans]) => ({
+          '@type': 'Question',
+          name: q,
+          acceptedAnswer: { '@type': 'Answer', text: ans }
+        }))
+      }
+    ];
+    const bootScript = `<script>window.__TUNEUP_ARTIST_QUIZ__=${JSON.stringify({ slug: a.slug, id: a.id, name: a.name }).replace(/</g, '\\u003c')};</script>\n<script src="/app.js`;
+
+    let html = builtIndexHtml
+      .replace(/<title>[^<]*<\/title>/, `<title>${escHtml(title)}</title>`)
+      .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(description)}">`)
+      .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${pageUrl}">`)
+      .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${pageUrl}">`)
+      .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escAttr(title)}">`)
+      .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escAttr(description)}">`)
+      .replace(/<meta property="og:image:alt" content="[^"]*">/, `<meta property="og:image:alt" content="${escAttr(imageAlt)}">`)
+      .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${escAttr(title)}">`)
+      .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${escAttr(description)}">`)
+      .replace(/<meta name="twitter:image:alt" content="[^"]*">/, `<meta name="twitter:image:alt" content="${escAttr(imageAlt)}">`)
+      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': ldGraph })}</script>`)
+      .replace(/\r?\n?<link rel="alternate" hreflang="[^"]+" href="[^"]+">/g, '')
+      .replace(
+        /<section class="guide-about" aria-labelledby="aboutTitle">[\s\S]*?<\/section>/,
+        `<section class="guide-about" aria-labelledby="aboutTitle">\n      <h2 id="aboutTitle">${escHtml(aboutHeading)}</h2>\n      <p>${escHtml(aboutP1)}</p>\n      <p>${escHtml(aboutP2)}</p>\n    </section>`
+      )
+      .replace('<script src="/app.js', bootScript);
+
+    fs.writeFileSync(path.join(quizDir, `${a.slug}.html`), html);
+  }
+
+  // Enrich dist/sitemap.xml with /party + all 100 /quiz/<slug> pages
+  const smPath = path.join(output, 'sitemap.xml');
+  let sm = fs.readFileSync(smPath, 'utf8');
+  const todayIso = '2026-12-11';
+  const extraUrls = [];
+  if (!sm.includes(`${site.origin}/party</loc>`)) {
+    extraUrls.push(`  <url>\n    <loc>${site.origin}/party</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`);
+  }
+  for (const a of picked) {
+    extraUrls.push(`  <url>\n    <loc>${site.origin}/quiz/${a.slug}</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`);
+  }
+  sm = sm.replace('</urlset>', `${extraUrls.join('\n')}\n</urlset>`);
+  fs.writeFileSync(smPath, sm);
+  return picked.length;
+}
+const artistQuizCount = buildArtistQuizPages();
+
 fs.mkdirSync(path.join(output, 'fonts'), { recursive: true });
 for (const font of ['CabinetGrotesk-Variable.woff2', 'GeneralSans-Variable.woff2', 'Unbounded-Bold.woff2']) {
   fs.copyFileSync(path.join(root, 'fonts', font), path.join(output, 'fonts', font));
@@ -443,4 +615,4 @@ fs.writeFileSync(path.join(output, '_routes.json'), JSON.stringify({
   include: ['/*'],
   exclude: staticAssetExcludes
 }));
-console.log(`Built Cloudflare Pages assets + ${SEO_PAGES.length} SEO landing pages for ${site.origin}`);
+console.log(`Built Cloudflare Pages assets + ${SEO_PAGES.length} SEO landing pages + ${artistQuizCount} Artist Quiz pages for ${site.origin}`);
