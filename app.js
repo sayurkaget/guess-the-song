@@ -859,44 +859,6 @@
   function ensureDailyHubDataLoaded() {
     return ensureLazyScript('daily-hub-data.js', () => typeof window !== 'undefined' && Boolean(window.TUNEUP_DAILY_HUB_DATA));
   }
-  function ensureScoreCardLoaded() {
-    return ensureLazyScript('score-card.js', () => typeof window !== 'undefined' && Boolean(window.TuneUpCard));
-  }
-  function ensurePartyLoaded() {
-    return ensureLazyScript('party.js', () => typeof window !== 'undefined' && Boolean(window.TuneUpParty));
-  }
-
-  async function shareScoreCard(payload) {
-    const ok = await ensureScoreCardLoaded();
-    if (!ok || typeof window === 'undefined' || !window.TuneUpCard || typeof window.TuneUpCard.shareOrSave !== 'function') {
-      toast(I18N ? tr('toastCardFailed') : 'Could not create score card.');
-      return 'failed';
-    }
-    try {
-      const res = await window.TuneUpCard.shareOrSave(payload || {});
-      if (res === 'shared') {
-        toast(I18N ? tr('toastCardShared') : 'Score card shared!');
-        trackActivity('score_card_share', { mode: (payload && payload.kind) || gameMode() });
-      } else if (res === 'downloaded') {
-        toast(I18N ? tr('toastCardSaved') : 'Score card saved!');
-        trackActivity('score_card_save', { mode: (payload && payload.kind) || gameMode() });
-      }
-      return res;
-    } catch (e) {
-      toast(I18N ? tr('toastCardFailed') : 'Could not create score card.');
-      return 'failed';
-    }
-  }
-
-  async function openPartyRoom(roomCode, opts = {}) {
-    const ok = await ensurePartyLoaded();
-    if (!ok || typeof window === 'undefined' || !window.TuneUpParty) {
-      toast('Could not load Live Party.');
-      return false;
-    }
-    window.TuneUpParty.open(roomCode || '', opts);
-    return true;
-  }
 
   function ensureSongsLoaded() {
     if (catalogHydrated || (typeof window !== 'undefined' && Array.isArray(window.SONGS) && window.SONGS.length)) {
@@ -4460,12 +4422,6 @@
       if ($('#artistGame')) $('#artistGame').hidden = true;
       if ($('#dailyHub')) $('#dailyHub').hidden = true;
       if ($('#miniGame')) $('#miniGame').hidden = true;
-      if ($('#partyGame')) {
-        $('#partyGame').hidden = true;
-        if (typeof window !== 'undefined' && window.TuneUpParty && typeof window.TuneUpParty.onHide === 'function') {
-          window.TuneUpParty.onHide();
-        }
-      }
       if ($('#dhStepModal')) $('#dhStepModal').hidden = true;
       if ($('#streakPopover')) $('#streakPopover').hidden = true;
       dailyHubSongCb = null;
@@ -5388,7 +5344,7 @@
   // domain sendiri -- apa pun), jadi tautan tantangan tak pernah usang.
   const ROUTE_SLUGS = new Set([
     'daily', 'classic', 'artist', 'spotify', 'duel', 'artist-detective', 'detective', 'es',
-    'cover-pixel', 'mv-frame', 'mv-spot', 'album-color', 'hair-peek', 'hairspot', 'fact-or-cap', 'lyric-guess', 'finish-the-lyric', 'party'
+    'cover-pixel', 'mv-frame', 'mv-spot', 'album-color', 'hair-peek', 'hairspot', 'fact-or-cap', 'lyric-guess', 'finish-the-lyric'
   ]);
   const DEFAULT_TITLE = 'TuneUp — Free Guess the Song Game, Spotify Playlist Quiz & Music Duel';
   const DEFAULT_TITLE_ES = 'TuneUp — Juego Gratis de Adivinar Canciones (Spotify, Diario y Duelo)';
@@ -6523,40 +6479,6 @@
   }
 
   $('#share').onclick = () => salin(challengeUrlForRun(), 'result_copy');
-  if ($('#runCardBtn')) {
-    $('#runCardBtn').onclick = () => {
-      const isSp = !!(S.custom && S.custom.kind === 'spotify');
-      const total = stageCount();
-      const subtitle = S.daily
-        ? S.daily.day
-        : S.custom
-        ? (S.custom.label || 'Custom')
-        : [
-            S.genre === 'all' ? null : formatMulti(S.genre, GENRE_KEYS, genreLabel, 2),
-            S.era === 'all' ? null : formatMulti(S.era, ERA_KEYS, eraLabel, 2)
-          ].filter(Boolean).join(' · ') || 'All genres & eras';
-      let chLink = siteUrl();
-      try { chLink = challengeUrlForRun(); } catch (e) {}
-      shareScoreCard({
-        kind: 'run',
-        mode: S.daily ? 'daily' : S.custom ? 'custom' : 'classic',
-        isSpotify: isSp,
-        playlistSource: isSp ? (S.custom.playlistSource || 'spotify') : '',
-        total,
-        ladder: LADDER,
-        stages: S.stages,
-        day: S.daily ? S.daily.day : '',
-        streak: S.daily ? dailyStreak().current : 0,
-        subtitle,
-        verdict: ($('#verdictRun') && $('#verdictRun').textContent) || '',
-        url: siteUrl(),
-        shareText: 'TuneUp · ' + subtitle + '\n' + chLink
-      });
-    };
-  }
-  if ($('#openParty')) {
-    $('#openParty').onclick = () => openPartyRoom('');
-  }
   if ($('#artistQuizLinks')) {
     $('#artistQuizLinks').addEventListener('click', (e) => {
       const a = e.target && e.target.closest ? e.target.closest('a[data-artist-quiz]') : null;
@@ -6570,20 +6492,6 @@
       }
       startCustom(qId, qName, true, qSlug);
     });
-  }
-  if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
-    const modeNav = document.querySelector('.guide-modes');
-    if (modeNav && typeof modeNav.addEventListener === 'function') {
-      modeNav.addEventListener('click', (e) => {
-        const a = e.target && e.target.closest ? e.target.closest('a[data-mode-link="party"]') : null;
-        if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-          window.scrollTo({ top: 0, behavior: settings.anim ? 'smooth' : 'auto' });
-        }
-        openPartyRoom('');
-      });
-    }
   }
 
   audio.addEventListener('ended', stopAudio);
@@ -7340,12 +7248,6 @@
       $('#game').hidden = true;
       if ($('#dailyHub')) $('#dailyHub').hidden = true;
       if ($('#miniGame')) $('#miniGame').hidden = true;
-      if ($('#partyGame')) {
-        $('#partyGame').hidden = true;
-        if (typeof window !== 'undefined' && window.TuneUpParty && typeof window.TuneUpParty.onHide === 'function') {
-          window.TuneUpParty.onHide();
-        }
-      }
       document.body.dataset.diff = 'duel';
       $('#duel').hidden = false;
       dockVolume('#duelVolSlot');
@@ -7516,26 +7418,6 @@
         : (siteUrl() + 'duel');
       salin(challengeUrl, 'duel_copy', 'duel');
     };
-    if ($('#duelCardBtn')) {
-      $('#duelCardBtn').onclick = () => {
-        const ids = ds.history.length
-          ? [ds.history[0].a, ...ds.history.map((h) => h.b)].map((s) => s && s.trackId).filter(Boolean).slice(0, 25)
-          : [];
-        const challengeUrl = ids.length >= 2
-          ? Duel.createChallenge(siteUrl(), { kind: ds.kind, score: ds.score, ids })
-          : (siteUrl() + 'duel');
-        shareScoreCard({
-          kind: 'duel',
-          deck: ds.kind,
-          score: ds.score,
-          best: ds.best,
-          verdict: ($('#duelVerdict') && $('#duelVerdict').textContent) || 'Duel Complete',
-          history: ds.history,
-          url: siteUrl() + 'duel',
-          shareText: 'TuneUp Music Duel · Streak ' + ds.score + '\n' + challengeUrl
-        });
-      };
-    }
     $('#duelMenu').onclick = () => { closeAll(); UI.lobby(); $('#openDuel').focus(); };
   })();
 
@@ -8255,12 +8137,6 @@
       if ($('#duel')) $('#duel').hidden = true;
       if ($('#dailyHub')) $('#dailyHub').hidden = true;
       if ($('#miniGame')) $('#miniGame').hidden = true;
-      if ($('#partyGame')) {
-        $('#partyGame').hidden = true;
-        if (typeof window !== 'undefined' && window.TuneUpParty && typeof window.TuneUpParty.onHide === 'function') {
-          window.TuneUpParty.onHide();
-        }
-      }
       ag.hubSlot = null;
       ag.hubOnDone = null;
       document.body.dataset.diff = 'artist';
@@ -8455,33 +8331,6 @@
       });
       salin(challengeUrl, 'artist_copy', 'artist');
     };
-    if ($('#agCardBtn')) {
-      $('#agCardBtn').onclick = () => {
-        if (!ag.target) return;
-        const rows = ag.guesses.map((g) => AD.compare(g, ag.target).map((t) => t.status));
-        const st = artistStats();
-        const challengeUrl = AD.createChallenge(siteUrl(), {
-          id: ag.target.id,
-          tries: ag.guesses.length,
-          won: ag.won
-        });
-        shareScoreCard({
-          kind: 'artist',
-          mode: ag.mode,
-          day: ag.day || '',
-          won: ag.won,
-          tries: ag.guesses.length,
-          maxTries: AD.MAX_TRIES,
-          hintsUsed: ag.hints.length,
-          best: st.best || 0,
-          dailyStreak: st.dailyStreak || 0,
-          verdict: ($('#agVerdict') && $('#agVerdict').textContent) || '',
-          rows,
-          url: siteUrl() + 'artist-detective',
-          shareText: 'TuneUp Artist Detective\n' + challengeUrl
-        });
-      };
-    }
     $('#agNextBtn').onclick = () => {
       if (ag.hubSlot && ag.hubOnDone) {
         const hk = hubArtistKey(ag.hubSlot);
@@ -9310,12 +9159,6 @@
     let params;
     try { params = new URLSearchParams(location.search || ''); } catch (e) { params = { get: () => null }; }
 
-    if (slug === 'party' || hash === '#party' || params.get('room')) {
-      const rm = String(params.get('room') || '').trim().toUpperCase();
-      openPartyRoom(rm, { skipRoute: slug === 'party' && !rm });
-      return true;
-    }
-
     if (hash === '#duel' || slug === 'duel') {
       if (launchDuelMode) {
         const deck = (params.get('deck') || '').toLowerCase();
@@ -9912,7 +9755,6 @@
         return best;
       },
       toast: (msg) => toast(msg),
-      shareScoreCard: (payload) => shareScoreCard(payload),
       unlockBadges: (ids) => unlockBadges(ids, true),
       syncBadges: (notify) => syncBadges(!!notify),
       isSfxOn: () => settings.sfx !== false,
@@ -9952,54 +9794,5 @@
     bindWarm('#openCustom', warmCatalog);
     bindWarm('#openDuel, #openArtistGame', warmDuel);
     bindWarm('#openDailyHub, [data-minigame]', warmHub);
-    bindWarm('#openParty', () => { warmCatalog(); ensurePartyLoaded(); });
-  }
-
-  if (typeof window !== 'undefined') {
-    window.TuneUpPartyBridge = {
-      ensureSongsLoaded: () => ensureSongsLoaded(),
-      getCatalog: () => ALL,
-      searchSongs: (q, lim = 8) => searchIndex(q).slice(0, lim),
-      resolveSong: (s) => resolve(s),
-      fetchArtistSongs: (id) => fetchArtistSongs(id),
-      searchArtists: (q) => searchArtists(q),
-      popularArtists: () => POPULAR_ARTISTS.slice(0, 24),
-      stopAllAudio: () => {
-        stopAudio();
-        if (stopDuel) stopDuel();
-        if (stopArtistGame) stopArtistGame();
-      },
-      prepareLobbySwitch: () => {
-        closeAll();
-        stopAudio();
-        if (stopDuel) stopDuel();
-        if (stopArtistGame) stopArtistGame();
-        clearAmbientArt();
-        $('#lobby').hidden = true;
-        $('#challengeIntro').hidden = true;
-        $('#game').hidden = true;
-        if ($('#duel')) $('#duel').hidden = true;
-        if ($('#artistGame')) $('#artistGame').hidden = true;
-        if ($('#dailyHub')) $('#dailyHub').hidden = true;
-        if ($('#miniGame')) $('#miniGame').hidden = true;
-      },
-      showLobby: () => UI.lobby(),
-      syncRoute: (slug, opts) => syncRoute(slug, opts || {}),
-      siteUrl: () => siteUrl(),
-      toast: (msg) => toast(msg),
-      copyText: (txt, msg) => {
-        navigator.clipboard.writeText(txt).then(() => toast(msg || 'Link copied!')).catch(() => {
-          copyTextSync(txt);
-          toast(msg || 'Link copied!');
-        });
-      },
-      shareScoreCard: (payload) => shareScoreCard(payload),
-      setAmbientArt: (url) => setAmbientArt(url),
-      clearAmbientArt: () => clearAmbientArt(),
-      getLang: () => settings.lang || 'en',
-      getVol: () => (S.muted ? 0 : S.vol),
-      playSfx: (name) => { if (typeof playSfx === 'function') playSfx(name); },
-      norm: (s) => norm(s)
-    };
   }
 })();

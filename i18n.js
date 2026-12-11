@@ -565,15 +565,6 @@
       chSongLoadErr: 'Could not load this exact song. Check your connection or try again. The preview may no longer be available.',
       duelPreviewUnavail: 'Preview unavailable right now — you can still guess!',
       duelAudioPaused: 'Browser paused audio — tap ▶ again to listen.',
-      scoreCardBtn: 'Score card',
-      toastCardSaved: 'Score card saved!',
-      toastCardShared: 'Score card shared!',
-      toastCardFailed: 'Could not create score card.',
-      partyHubHeading: 'Live Party',
-      partyHubBadge: 'Multiplayer',
-      partyHubMeta: 'Host a 4-letter room & race friends on 0.1s clips live',
-      partyHubCta: 'Host or Join',
-      modeLinkParty: 'Live Party',
       artistQuizzesTitle: 'Popular Artist Quizzes',
       artistQuizzesIntro: 'Jump straight into a 5-song 0.1s clip quiz for global music icons.'
     },
@@ -1136,15 +1127,6 @@
       chSongLoadErr: 'No se pudo cargar esta canción exacta. Revisa tu conexión o inténtalo de nuevo.',
       duelPreviewUnavail: 'Vista previa no disponible ahora — ¡aún puedes adivinar!',
       duelAudioPaused: 'El navegador pausó el audio — toca ▶ otra vez para escuchar.',
-      scoreCardBtn: 'Tarjeta PNG',
-      toastCardSaved: '¡Tarjeta guardada!',
-      toastCardShared: '¡Tarjeta compartida!',
-      toastCardFailed: 'No se pudo crear la tarjeta.',
-      partyHubHeading: 'Sala en Vivo',
-      partyHubBadge: 'Multijugador',
-      partyHubMeta: 'Crea una sala de 4 letras y compite en vivo con clips de 0,1s',
-      partyHubCta: 'Crear o Unirse',
-      modeLinkParty: 'Sala en Vivo',
       artistQuizzesTitle: 'Quizzes de Artistas Populares',
       artistQuizzesIntro: 'Juega al instante un quiz de 5 canciones con clips de 0,1s de tus artistas favoritos.'
     }
@@ -1383,18 +1365,9 @@
       if (p) p.textContent = t('faqA' + (i + 1));
     }
     setBtnLabelKeepSvg($('[data-guide-top]'), 'backToTop');
-    setBtnLabelKeepSvg($('#dhCardBtn'), 'scoreCardBtn');
-    setBtnLabelKeepSvg($('#runCardBtn'), 'scoreCardBtn');
-    setBtnLabelKeepSvg($('#duelCardBtn'), 'scoreCardBtn');
-    setBtnLabelKeepSvg($('#agCardBtn'), 'scoreCardBtn');
-    setText($('#partyHubHeading'), 'partyHubHeading');
-    setText($('#partyHubBadge'), 'partyHubBadge');
-    setText($('#partyHubMeta'), 'partyHubMeta');
-    setText($('#openParty'), 'partyHubCta');
     setText($('#artistQuizzesTitle'), 'artistQuizzesTitle');
     setText($('#artistQuizzesIntro'), 'artistQuizzesIntro');
     setText($('[data-mode-link="daily"]'), 'modeLinkDaily');
-    setText($('[data-mode-link="party"]'), 'modeLinkParty');
     setText($('[data-mode-link="classic"]'), 'modeLinkClassic');
     setText($('[data-mode-link="artist"]'), 'modeLinkArtist');
     setText($('[data-mode-link="spotify"]'), 'modeLinkSpotify');

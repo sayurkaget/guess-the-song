@@ -1805,7 +1805,6 @@
     const replaySvg = '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.4 5.7M4 12V7m0 5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const nextSvg = '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const shareSvg = '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M15.6 6.3 8.4 10.7M8.4 13.3l7.2 4.4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';
-    const cardSvg = '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><circle cx="8.8" cy="9.6" r="1.6" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.2 3 3.1-2.8 2.3 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     const st = mgState;
     if (dailySlot && st) {
@@ -1817,17 +1816,12 @@
     const verdict = (!dailySlot && st && st.challenge) ? compareMiniChallenge(st.challenge, won, st.tries || 5) : null;
     const verdictHtml = verdict ? `<div class="mg-ch-verdict ${verdict.cls}">${esc(verdict.text)}</div>` : '';
 
-    const cardBtnHtml = !dailySlot
-      ? `<button id="mgCardBtn" class="btn ghostbtn icon-btn score-card-btn" type="button">${cardSvg}<span class="lbl">${esc(t('Score card', 'Tarjeta PNG'))}</span></button>`
-      : '';
     const actionHtml = dailySlot
       ? `<button id="mgContinueDaily" class="btn solid icon-btn" type="button"><span class="lbl">${esc(t('Continue Daily', 'Continuar Diario'))}</span>${nextSvg}</button>`
       : canChallenge
       ? `<button id="mgChallengeBtn" class="btn ghostbtn icon-btn share-btn" type="button">${shareSvg}<span class="lbl">${esc(t('Challenge friend', 'Retar amigo'))}</span></button>` +
-        cardBtnHtml +
         `<button id="mgPlayAgain" class="btn solid icon-btn" type="button">${replaySvg}<span class="lbl">${esc(t('Next round', 'Siguiente ronda'))}</span></button>`
-      : cardBtnHtml +
-        `<button id="mgPlayAgain" class="btn solid icon-btn" type="button">${replaySvg}<span class="lbl">${esc(t('Next round', 'Siguiente ronda'))}</span></button>`;
+      : `<button id="mgPlayAgain" class="btn solid icon-btn" type="button">${replaySvg}<span class="lbl">${esc(t('Next round', 'Siguiente ronda'))}</span></button>`;
 
     const kickerTxt = dailySlot
       ? `${won ? t('Solved!', '¡Acertaste!') : t('Revealed', 'Revelado')} · ${score}/100`
@@ -1990,44 +1984,6 @@
           ? (isEs() ? `¿Puedes superar mi ${triesN}/5 en TuneUp ${gName}?\n${url}` : `Can you beat my ${triesN}/5 in TuneUp ${gName}?\n${url}`)
           : (isEs() ? `Este TuneUp ${gName} me ganó — ¿puedes adivinarlo?\n${url}` : `This TuneUp ${gName} stumped me — can you get it?\n${url}`);
         if (bridge && bridge.copyText) bridge.copyText(msg, 'mini_challenge_copy', t('Challenge link copied!', '¡Enlace de reto copiado!'));
-      };
-    }
-    const cardBtn = $('#mgCardBtn');
-    if (cardBtn && !dailySlot && bridge && bridge.shareScoreCard) {
-      cardBtn.onclick = () => {
-        const r = GAME_ROUTES[gameId];
-        const slugUrl = `${location.origin}/${r ? r.slug : ''}`;
-        const gName = gameLabel(gameId);
-        const triesN = st ? (st.tries || 1) : 1;
-        const pips = st && Array.isArray(st.guesses) && st.guesses.length
-          ? st.guesses.map((g) => (g && g.kind === 'right') ? 'right' : (g && g.kind === 'near') ? 'near' : (g && g.kind === 'wrong') ? 'wrong' : 'empty')
-          : [won ? 'right' : 'wrong'];
-        let scoreMain = won ? String(triesN) : 'X';
-        let scoreSub = '/ 5';
-        if (gameId === 'finish') {
-          const hits = st && Array.isArray(st.blanks) ? st.blanks.filter((b) => b && b.done && b.won).length : (won ? 3 : 0);
-          scoreMain = String(hits);
-          scoreSub = '/ 3';
-        } else if (gameId === 'fact') {
-          scoreMain = String(st ? (st.correctCount || score || 0) : (score || 0));
-          scoreSub = t('streak', 'racha');
-        }
-        const tok = canChallenge ? encodeMiniChallenge({ gameId, index: st.challengeIndex, key: st.challengeKey, won, tries: st.tries || 5 }) : '';
-        const shareLink = tok ? `${slugUrl}#mg=${tok}` : slugUrl;
-        bridge.shareScoreCard({
-          kind: 'mini',
-          gameId,
-          gameName: gName,
-          won,
-          scoreMain,
-          scoreSub,
-          verdict: kickerTxt,
-          subtitle: t('Spoiler-free result', 'Resultado sin spoilers'),
-          pips,
-          note: `${gName} · ${t('Spoiler-free summary', 'Resumen sin spoilers')}`,
-          url: slugUrl,
-          shareText: `TuneUp ${gName} · ${kickerTxt}\n${shareLink}`
-        });
       };
     }
     const againBtn = $('#mgPlayAgain');
@@ -3646,31 +3602,6 @@
       const txt = Hub.shareText(hubState, hubState.day, location.origin + '/daily', isEs() ? 'es' : 'en');
       if (bridge && bridge.copyText) bridge.copyText(txt, 'daily_hub_share');
     };
-    const dhCard = $('#dhCardBtn');
-    if (dhCard) dhCard.onclick = () => {
-      if (!hubState || !bridge || !bridge.shareScoreCard) return;
-      const ov = Hub.streakOverview(combinedCompletedDays(), hubState.day);
-      const txt = Hub.shareText(hubState, hubState.day, location.origin + '/daily', isEs() ? 'es' : 'en');
-      const games = (hubState.slots || []).map((slot, i) => {
-        const r = (hubState.results && hubState.results[i]) || { score: 0, shortSummary: '' };
-        return {
-          name: gameLabel(slot.gameId),
-          summary: r.shortSummary || '',
-          score: Number(r.score) || 0,
-          color: gameColor(slot.gameId)
-        };
-      });
-      bridge.shareScoreCard({
-        kind: 'hub',
-        totalScore: hubState.totalScore,
-        day: hubState.day,
-        streak: hubState.isArchive ? 0 : ov.current,
-        games,
-        url: location.origin + '/daily',
-        cta: t('Can you beat my /300?', '¿Puedes superar mis /300?'),
-        shareText: txt
-      });
-    };
     const dhMenuBtn = $('#dhMenuBtn');
     if (dhMenuBtn) dhMenuBtn.onclick = () => {
       clearSpinTimers();
@@ -3787,7 +3718,6 @@
     const doneKicker = $('#dhDoneKicker');
     if (doneKicker) doneKicker.textContent = t('DAILY COMPLETE', 'DIARIO COMPLETADO');
     setBtnLbl($('#dhShareBtn'), t('Share result', 'Compartir resultado'));
-    setBtnLbl($('#dhCardBtn'), t('Score card', 'Tarjeta PNG'));
     setBtnLbl($('#dhMenuBtn'), t('Back to menu', 'Volver al menú'));
     setBtnLbl($('#dhStepBackBtn'), t('Back to Daily', 'Volver al Diario'));
     if ($('#dailyHub') && !$('#dailyHub').hidden) renderDailyHub();
@@ -3812,7 +3742,6 @@
       } else {
         setBtnLbl($('#mgContinueDaily'), t('Continue Daily', 'Continuar Diario'));
         setBtnLbl($('#mgChallengeBtn'), t('Challenge friend', 'Retar amigo'));
-        setBtnLbl($('#mgCardBtn'), t('Score card', 'Tarjeta PNG'));
         setBtnLbl($('#mgPlayAgain'), t('Next round', 'Siguiente ronda'));
         if (gId === 'cover') $('#mgSubtitle').textContent = t('Guess the album from its pixelated cover', 'Adivina el álbum por su portada pixelada');
         else if (gId === 'mv') { $('#mgSubtitle').textContent = t('Guess the song from 3 music video frames', 'Adivina la canción con 3 escenas del videoclip'); renderMvStage(true); }

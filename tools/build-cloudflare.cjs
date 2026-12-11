@@ -12,7 +12,7 @@ if (site.protocol !== 'https:' || site.pathname !== '/' || site.search || site.h
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 const files = ['index.html', 'styles.css', 'layout.css', 'site-guide.css', 'site-guide.js', 'app.js', 'songs.js', 'recordings.js',
-  'daily.js', 'daily-pool-v1.js', 'presets.js', 'challenge.js', 'duel-streams-v1.js', 'duel.js', 'artist-game.js', 'daily-hub-data.js', 'daily-hub.js', 'mini-games.js', 'score-card.js', 'party.js', 'backup.js', 'badges.js', 'i18n.js', 'feedback.js', 'analytics.js',
+  'daily.js', 'daily-pool-v1.js', 'presets.js', 'challenge.js', 'duel-streams-v1.js', 'duel.js', 'artist-game.js', 'daily-hub-data.js', 'daily-hub.js', 'mini-games.js', 'backup.js', 'badges.js', 'i18n.js', 'feedback.js', 'analytics.js',
   'app.webmanifest', 'sw.js', 'robots.txt', 'sitemap.xml', '_headers',
   'googlebc29a838b567dfc0.html',
   '7b4e9c2a1f8d4e60b3c5a9d1e2f48076.txt',
@@ -25,7 +25,6 @@ const MINIFY_CSS = new Set(['styles.css', 'layout.css', 'site-guide.css']);
 const MINIFY_JS = new Set([
   'app.js', 'mini-games.js', 'daily-hub-data.js', 'daily-hub.js',
   'duel-streams-v1.js', 'duel.js', 'artist-game.js', 'i18n.js',
-  'score-card.js', 'party.js',
   'presets.js', 'badges.js', 'backup.js', 'feedback.js',
   'recordings.js', 'challenge.js', 'daily.js', 'site-guide.js'
 ]);
@@ -48,7 +47,7 @@ for (const file of buildOrder) {
       .replaceAll('https://tuneup.pages.dev', site.origin)
       .replaceAll('https://tuneup.my.id', site.origin);
     if (file === 'app.js') {
-      for (const lazy of ['duel-streams-v1.js', 'daily-hub-data.js', 'score-card.js', 'party.js']) {
+      for (const lazy of ['duel-streams-v1.js', 'daily-hub-data.js']) {
         const h = assetHashes.get(lazy);
         if (h) contents = contents.replaceAll(`'${lazy}'`, `'${lazy}?v=${h}'`);
       }
@@ -68,7 +67,7 @@ for (const file of buildOrder) {
     }
     if (file === 'analytics.js') contents = contents
       .replace(/location\.hostname === '[^']+'/, 'location.hostname === ' + JSON.stringify(site.hostname));
-    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v198-wave171-party-seo-cards'");
+    if (file === 'sw.js') contents = contents.replace(/const CACHE = '[^']+'/, "const CACHE = 'gts-cf-v199-wave172-remove-party'");
     if (esbuild && MINIFY_CSS.has(file)) {
       contents = esbuild.transformSync(contents, { loader: 'css', minify: true, legalComments: 'none' }).code;
     } else if (esbuild && MINIFY_JS.has(file)) {
@@ -285,17 +284,6 @@ const SEO_PAGES = [
     aboutP2: 'Play unlimited free rounds across 150+ iconic hits, challenge friends on the exact same song, or spin Finish the Lyric in TuneUp’s Daily Challenge.'
   },
   {
-    slug: 'party',
-    lang: 'en',
-    keepHreflang: false,
-    title: 'Live Music Party Rooms — Multiplayer Guess the Song Game | TuneUp',
-    description: 'Host a free multiplayer guess the song party room in your browser. Share a 4-letter room code, race friends live on synchronized audio clips, and climb the live leaderboard.',
-    imageAlt: 'TuneUp Live Party Rooms — Free multiplayer guess the song game with friends',
-    aboutHeading: 'About Live Party Rooms',
-    aboutP1: 'TuneUp Live Party turns guess the song into a real-time multiplayer showdown. Create a room in one tap, share your 4-letter room code or invite link, and listen to synchronized song clips together on phones or computers.',
-    aboutP2: 'Faster correct guesses score more points on the live leaderboard. Choose any era, genre, or custom artist pack with zero sign-up required.'
-  },
-  {
     slug: 'es',
     lang: 'es',
     keepHreflang: true,
@@ -321,14 +309,8 @@ function localizeEsStaticHtml(html) {
     .replace('<span id="dhNextLbl">Next daily in</span>', '<span id="dhNextLbl">Próximo diario en</span>')
     .replace('<span class="dh-kicker" id="dhDoneKicker">DAILY COMPLETE</span>', '<span class="dh-kicker" id="dhDoneKicker">DIARIO COMPLETADO</span>')
     .replace('<span class="lbl">Share result</span>', '<span class="lbl">Compartir resultado</span>')
-    .replaceAll('<span class="lbl">Score card</span>', '<span class="lbl">Tarjeta PNG</span>')
-    .replace('<h2 id="partyHubHeading">Live Party</h2>', '<h2 id="partyHubHeading">Sala en Vivo</h2>')
-    .replace('<span class="mode-pill is-teal" id="partyHubBadge">Multiplayer</span>', '<span class="mode-pill is-teal" id="partyHubBadge">Multijugador</span>')
-    .replace('<span class="daily-meta" id="partyHubMeta">Host a 4-letter room &amp; race friends on 0.1s clips live</span>', '<span class="daily-meta" id="partyHubMeta">Crea una sala de 4 letras y compite en vivo con clips de 0,1s</span>')
-    .replace('id="openParty" type="button">Host or Join</button>', 'id="openParty" type="button">Crear o Unirse</button>')
     .replace('<h2 id="artistQuizzesTitle">Popular Artist Quizzes</h2>', '<h2 id="artistQuizzesTitle">Quizzes de Artistas Populares</h2>')
     .replace('<p class="browser-intro" id="artistQuizzesIntro">Jump straight into a 5-song 0.1s clip quiz for global music icons.</p>', '<p class="browser-intro" id="artistQuizzesIntro">Juega al instante un quiz de 5 canciones con clips de 0,1s de tus artistas favoritos.</p>')
-    .replace('>Live Party</a>', '>Sala en Vivo</a>')
     .replace('<span class="lbl">Back to menu</span>', '<span class="lbl">Volver al menú</span>')
     .replace('<span id="dhBackLbl">Change mode</span>', '<span id="dhBackLbl">Cambiar modo</span>')
     .replace('<span id="dhArchiveLbl">Archive</span>', '<span id="dhArchiveLbl">Archivo</span>')
@@ -512,17 +494,17 @@ function buildArtistQuizPages() {
     const pageUrl = `${site.origin}/quiz/${a.slug}`;
     const title = `${a.name} Guess the Song Quiz (0.1s Clips) | TuneUp`;
     const hitClause = a.hit ? `, including hits like "${a.hit}"` : '';
-    const description = `Play a free ${a.name} guess the song quiz in your browser. Identify 5 ${a.name} tracks from 0.1s to 15s audio clips${hitClause}, challenge friends, or host a live party room.`;
+    const description = `Play a free ${a.name} guess the song quiz in your browser. Identify 5 ${a.name} tracks from 0.1s to 15s audio clips${hitClause} and challenge friends with spoiler-free links.`;
     const imageAlt = `${a.name} Guess the Song Quiz on TuneUp`;
     const aboutHeading = `About the ${a.name} Song Quiz`;
     const metaBits = [a.country, a.genre, a.debut ? `active since ${a.debut}` : ''].filter(Boolean).join(' · ');
     const aboutP1 = `Test how fast you can recognize ${a.name} songs (${metaBits}) from a split-second intro. Each round picks 5 studio tracks by ${a.name}${hitClause} and starts with a 0.1-second audio clip before unlocking 0.5s, 2s, 8s, and 15s clues.`;
-    const aboutP2 = `Play unlimited ${a.name} quizzes for free with no login, send a spoiler-free 5-song challenge link to friends, or host a Live Party room to race friends in real time.`;
+    const aboutP2 = `Play unlimited ${a.name} quizzes for free with no login, or send a spoiler-free challenge link with the exact same 5 tracks to friends.`;
 
     const artistFaqs = [
       [`How do I play the ${a.name} song quiz?`, `Press Play to hear a 0.1-second clip of a ${a.name} song. Type your guess in the search box or tap Skip to unlock longer clips up to 15 seconds across 5 rounds.`],
       [`Is the ${a.name} quiz free?`, `Yes. TuneUp is 100% free in any mobile or desktop browser with no account or Spotify login required.`],
-      [`Can I challenge friends on the same ${a.name} songs?`, `Yes. After finishing your 5-song ${a.name} run, tap Challenge your friend to copy a spoiler-free link with the exact same 5 tracks, or open Live Party to race friends in real time.`]
+      [`Can I challenge friends on the same ${a.name} songs?`, `Yes. After finishing your 5-song ${a.name} run, tap Challenge your friend to copy a spoiler-free link with the exact same 5 tracks.`]
     ];
     const ldGraph = [
       {
@@ -538,7 +520,7 @@ function buildArtistQuizPages() {
         url: pageUrl,
         applicationCategory: 'GameApplication',
         genre: ['Music Game', 'Guess the Song', `${a.name} Quiz`, a.genre],
-        playMode: ['SinglePlayer', 'MultiPlayer'],
+        playMode: 'SinglePlayer',
         operatingSystem: 'Any (web browser)',
         inLanguage: 'en',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -579,14 +561,11 @@ function buildArtistQuizPages() {
     fs.writeFileSync(path.join(quizDir, `${a.slug}.html`), html);
   }
 
-  // Enrich dist/sitemap.xml with /party + all 100 /quiz/<slug> pages
+  // Enrich dist/sitemap.xml with all 100 /quiz/<slug> pages
   const smPath = path.join(output, 'sitemap.xml');
   let sm = fs.readFileSync(smPath, 'utf8');
   const todayIso = '2026-12-11';
   const extraUrls = [];
-  if (!sm.includes(`${site.origin}/party</loc>`)) {
-    extraUrls.push(`  <url>\n    <loc>${site.origin}/party</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`);
-  }
   for (const a of picked) {
     extraUrls.push(`  <url>\n    <loc>${site.origin}/quiz/${a.slug}</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`);
   }
